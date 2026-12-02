@@ -30,6 +30,11 @@
     margin: 0;
 }
 
+.highlight > div.chroma {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
 .highlight > .chroma .hl {
     display: block;
 }

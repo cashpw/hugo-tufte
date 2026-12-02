@@ -163,7 +163,7 @@ Vestibulum enim wisi, viverra nec, fringilla in, laoreet vitae, risus.
   label="mn-export-import"
   caption="This is the image caption."
   attr="[Image attribution](#)"
-  link="link"
+  link="#"
 >}}
 
 ```html
@@ -173,7 +173,7 @@ Vestibulum enim wisi, viverra nec, fringilla in, laoreet vitae, risus.
   label="mn-export-import"
   caption="This is the image caption."
   attr="[Image attribution](#)"
-  link="link"
+  link="#"
 */>}}
 ```
 

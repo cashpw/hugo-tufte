@@ -1,0 +1,20 @@
+{
+  "name": "hugo-tufte",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plain-CSS Tufte theme for Hugo",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "hugo -s exampleSite --themesDir ../.. --theme hugo-tufte server -D",
+    "build": "hugo -s exampleSite --themesDir ../.. --theme hugo-tufte -b / --gc --minify --panicOnWarning --destination ../tmp/public",
+    "test:html": "node --test tests/html.test.mjs",
+    "test:dom": "node --test tests/dom.test.mjs",
+    "test:visual": "node tests/visual.mjs",
+    "test:visual:update": "UPDATE_GOLDENS=1 node tests/visual.mjs",
+    "test:screenshots": "node tests/generate-theme-thumbnails.mjs",
+    "test": "npm run build && npm run test:html && npm run test:dom && npm run test:visual"
+  }
+}
