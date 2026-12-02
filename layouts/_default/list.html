@@ -1,25 +1,19 @@
 {{ define "main" }}
+<article>
+  {{ partial "brand.html" . }}
+  {{ partial "content.header.html" . }}
 
-<div id="layout" class="pure-g">
-<article class="pure-u-1">
+  <section class="list-section">
+    <ul>
+    {{ range .Pages }}
+    <li>
+      <span class="list-date">{{ .Date.Format "Jan 2, 2006" }}</span>
+      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+    </li>
+    {{ end }}
+    </ul>
+  </section>
 
-{{ partial "brand.html" . }}
-{{ partial "content.header.html" . }}
-
-<section class="list-section">
-      <ul>
-      {{ range .Pages }}
-      <li>
-        <span class="list-date">{{ .Date.Format "Jan 2, 2006" }}</span>
-        <a href="{{ .RelPermalink }}">{{.Title}}</a>
-      </li>
-      {{ end }}
-      </ul>
-</section>
-
-{{ partial "footer.html" . }}
-
+  {{ partial "footer.html" . }}
 </article>
-</div>
-
 {{ end }}

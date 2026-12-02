@@ -1,3 +1,4 @@
+/* Based on edwardtufte/tufte-css v1.9.0 */
 /* You can find the original at https://github.com/edwardtufte/tufte-css */
 
 /* Import ET Book styles
@@ -5,8 +6,7 @@
 
 @font-face {
     font-family: "et-book";
-    src: url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.eot");
-    src: url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.eot?#iefix") format("embedded-opentype"), url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.woff") format("woff"), url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.ttf") format("truetype"), url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.svg#etbookromanosf") format("svg");
+    src: url("et-book/et-book-roman-line-figures/et-book-roman-line-figures.woff2") format("woff2");
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -14,8 +14,7 @@
 
 @font-face {
     font-family: "et-book";
-    src: url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.eot");
-    src: url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.eot?#iefix") format("embedded-opentype"), url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.woff") format("woff"), url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.ttf") format("truetype"), url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.svg#etbookromanosf") format("svg");
+    src: url("et-book/et-book-display-italic-old-style-figures/et-book-display-italic-old-style-figures.woff2") format("woff2");
     font-weight: normal;
     font-style: italic;
     font-display: swap;
@@ -23,8 +22,7 @@
 
 @font-face {
     font-family: "et-book";
-    src: url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.eot");
-    src: url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.eot?#iefix") format("embedded-opentype"), url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.woff") format("woff"), url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.ttf") format("truetype"), url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.svg#etbookromanosf") format("svg");
+    src: url("et-book/et-book-bold-line-figures/et-book-bold-line-figures.woff2") format("woff2");
     font-weight: bold;
     font-style: normal;
     font-display: swap;
@@ -32,8 +30,7 @@
 
 @font-face {
     font-family: "et-book-roman-old-style";
-    src: url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.eot");
-    src: url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.eot?#iefix") format("embedded-opentype"), url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.woff") format("woff"), url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.ttf") format("truetype"), url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.svg#etbookromanosf") format("svg");
+    src: url("et-book/et-book-roman-old-style-figures/et-book-roman-old-style-figures.woff2") format("woff2");
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -142,6 +139,10 @@ p {
     vertical-align: baseline;
 }
 
+sup {
+    line-height: 0;
+}
+
 /* Chapter Epigraphs */
 div.epigraph {
     margin: 5em 0;
@@ -226,6 +227,10 @@ figcaption {
 
 figure.fullwidth figcaption {
     margin-right: 24%;
+}
+
+figure.fullwidth img {
+    width: 100%;
 }
 
 a:link,
