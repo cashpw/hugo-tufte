@@ -253,6 +253,11 @@ table:not(.lntable) tr td {
   line-height: 1.4rem;
 }
 
+section:not(.list-section) table:not(.lntable) th:not(:last-child),
+section:not(.list-section) table:not(.lntable) td:not(:last-child) {
+  padding-right: 1.25rem;
+}
+
 table.lntable {
   border-spacing: 0;
   padding: 0;

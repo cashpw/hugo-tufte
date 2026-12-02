@@ -1,6 +1,6 @@
 ---
 title: "Kitchen Sink Showcase"
-subtitle: "Self-contained verification of typography, notes, figures, code, math, and citations"
+subtitle: "Typography, sidenotes, figures, code, math, and citations"
 author: "Cash Prokop-Weaver"
 date: 2025-01-15T09:00:00Z
 lastmod: 2026-06-01T12:00:00Z
@@ -11,14 +11,10 @@ math: true
 ---
 
 {{< epigraph author="Edward Tufte" cite="The Visual Display of Quantitative Information" detail="p. 51" >}}
-Graphical excellence is that which gives to the viewer the greatest number of ideas in the shortest time with the least ink in the smallest space, even when verifying `$\mathbb{N} \subseteq \mathbb{R}$`.
+Graphical excellence is that which gives to the viewer the greatest number of ideas in the shortest time with the least ink in the smallest space.
 {{< /epigraph >}}
 
-{{< epigraph author="Robert Bringhurst" cite="The Elements of Typographic Style" detail="ch. 2" >}}
-Typography exists to honor content.
-{{< /epigraph >}}
-
-{{< newthought >}}Self-contained verification pages{{< /newthought >}} keep typography, layout, and accessibility regressions visible without touching external image hosts. This showcase exercises every core element of `cashpw/hugo-tufte` using local assets and pinned timestamps.
+{{< newthought >}}Self-contained verification pages{{< /newthought >}}{{< sidenote >}}Numbered sidenotes sit beside their reference on desktop and collapse on mobile.{{< /sidenote >}} keep typography, layout, and accessibility regressions visible using local assets, pinned timestamps, and zero external image hosts.
 
 ## Typography and `inline` elements
 
@@ -43,11 +39,21 @@ Term (`dl` / `dt`)
 
 ### Sidenotes and margin notes
 
-Numbered sidenotes appear directly beside their reference on wide screens and collapse behind a `+` / `-` toggle on mobile{{< sidenote >}}First sidenote verifying counter value `1` and zero stray whitespace before the trailing period.{{< /sidenote >}}. A second sidenote confirms sequential numbering and inline Markdown links such as [Tufte CSS](https://github.com/edwardtufte/tufte-css){{< sidenote >}}Second sidenote verifying counter value `2` and `inline code` inside marginalia.{{< /sidenote >}}.
+Numbered sidenotes continue sequentially down the page and preserve zero stray whitespace before punctuation{{< sidenote >}}Second sidenote verifying counter value `2` and zero stray whitespace before the trailing period.{{< /sidenote >}}. Another sidenote confirms inline Markdown links such as [Tufte CSS](https://github.com/edwardtufte/tufte-css){{< sidenote >}}Third sidenote verifying counter value `3` and `inline code` inside marginalia.{{< /sidenote >}}.
 
 Unnumbered margin notes omit counters on desktop and display their toggle symbol on narrow viewports{{< marginnote >}}Default margin note using `params.marginNoteInd` (`⊕`).{{< /marginnote >}}. Individual notes can also override the mobile indicator explicitly{{< marginnote ind="⊕" >}}Explicit `ind="⊕"` margin note matching the theme default symbol.{{< /marginnote >}} or choose a distinct glyph{{< marginnote ind="§" >}}Custom `ind="§"` margin note demonstrating per-note indicator overrides.{{< /marginnote >}}.
 
 ## Blockquotes and nested `quote` layouts
+
+Consecutive epigraphs verifying vertical rhythm between stacked epigraph blocks:
+
+{{< epigraph author="Robert Bringhurst" cite="The Elements of Typographic Style" detail="ch. 2" >}}
+Typography exists to honor content.
+{{< /epigraph >}}
+
+{{< epigraph author="Edward Tufte" cite="Envisioning Information" detail="p. 53" >}}
+Clutter and confusion are failures of design, not attributes of information.
+{{< /epigraph >}}
 
 Standard Markdown multi-paragraph blockquote:
 

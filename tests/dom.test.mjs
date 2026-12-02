@@ -59,14 +59,14 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
             const brokenImages = Array.from(document.images)
               .filter((img) => !img.complete || img.naturalWidth === 0)
               .map((img) => img.currentSrc || img.getAttribute('src') || '(no src)');
-            const loadedEtBook = Array.from(document.fonts)
-              .filter((f) => f.family.replace(/["']/g, '') === 'et-book' && f.status === 'loaded')
-              .map((f) => ({ family: f.family, weight: f.weight, style: f.style }));
+            const hasEtBookFont = Array.from(document.fonts).some(
+              (f) => f.family.replace(/["']/g, '') === 'et-book' && f.status === 'loaded',
+            );
             return {
               scrollWidth: document.documentElement.scrollWidth,
               innerWidth: window.innerWidth,
               brokenImages,
-              loadedEtBook,
+              hasEtBookFont,
             };
           })()`);
 
@@ -80,7 +80,7 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
             `Horizontal overflow on ${route} (${vp.name}): scrollWidth=${metrics.scrollWidth}, innerWidth=${metrics.innerWidth}, viewport=${vp.width}`,
           );
           assert.ok(
-            metrics.loadedEtBook.length > 0,
+            metrics.hasEtBookFont,
             `Expected loaded et-book webfont on ${route} (${vp.name})`,
           );
         });
@@ -105,6 +105,11 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         clientWidth: pre.clientWidth,
       }));
       const footer = document.querySelector('footer.page-footer');
+      const metaItems = Array.from(document.querySelectorAll('ul.content-meta li')).map((li) =>
+        li.getBoundingClientRect().top,
+      );
+      const tableHeader = document.querySelector('section:not(.list-section) table:not(.lntable) th:not(:last-child)');
+      const tableCell = document.querySelector('section:not(.list-section) table:not(.lntable) td:not(:last-child)');
 
       return {
         supLineHeight: sup ? getComputedStyle(sup).lineHeight : null,
@@ -114,6 +119,9 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         cslEntryTextIndent: cslEntry ? parseFloat(getComputedStyle(cslEntry).textIndent) : null,
         preBlocks,
         footerColor: footer ? getComputedStyle(footer).color : null,
+        metaItems,
+        tableHeaderPaddingRight: tableHeader ? parseFloat(getComputedStyle(tableHeader).paddingRight) : null,
+        tableCellPaddingRight: tableCell ? parseFloat(getComputedStyle(tableCell).paddingRight) : null,
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
       };
@@ -148,6 +156,15 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       checks.footerColor,
       'rgb(89, 89, 89)',
       'Expected footer.page-footer color rgb(89, 89, 89) for AAA contrast on #fffff8',
+    );
+    assert.ok(
+      checks.metaItems.length >= 4 &&
+        Math.max(...checks.metaItems) - Math.min(...checks.metaItems) < 2,
+      `Expected ul.content-meta items on a single line on desktop, got tops=${JSON.stringify(checks.metaItems)}`,
+    );
+    assert.ok(
+      checks.tableHeaderPaddingRight >= 15 && checks.tableCellPaddingRight >= 15,
+      `Expected non-last content table cells to have horizontal padding >= 15px, got th=${checks.tableHeaderPaddingRight}px td=${checks.tableCellPaddingRight}px`,
     );
   });
 

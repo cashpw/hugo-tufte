@@ -15,17 +15,12 @@ const CORE_ROUTES = [
   '/index.xml',
 ];
 
-function walkFiles(dir, ext) {
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkFiles(full, ext));
-    } else if (entry.isFile() && full.endsWith(ext)) {
-      results.push(full);
-    }
-  }
-  return results.sort();
+function listHtmlFiles(dir) {
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort();
 }
 
 function stripNonMarkup(html) {
@@ -47,15 +42,13 @@ function parseAttributes(attrStr) {
   return attrs;
 }
 
-function extractTags(html, tagName = null) {
+function extractTags(html) {
   const cleaned = stripNonMarkup(html);
   const tagRe = /<([a-zA-Z][a-zA-Z0-9-]*)\b([^>]*)>/g;
   const tags = [];
   let m;
   while ((m = tagRe.exec(cleaned)) !== null) {
-    const name = m[1].toLowerCase();
-    if (tagName && name !== tagName) continue;
-    tags.push({ tag: name, attrs: parseAttributes(m[2]) });
+    tags.push({ tag: m[1].toLowerCase(), attrs: parseAttributes(m[2]) });
   }
   return tags;
 }
@@ -86,12 +79,11 @@ function targetExists(filePath) {
   if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
     return false;
   }
-  if (fs.existsSync(filePath)) {
-    const stat = fs.statSync(filePath);
-    if (stat.isFile()) return true;
-    if (stat.isDirectory()) return fs.existsSync(path.join(filePath, 'index.html'));
-  }
-  return fs.existsSync(path.join(filePath, 'index.html'));
+  if (!fs.existsSync(filePath)) return false;
+  const stat = fs.statSync(filePath);
+  if (stat.isFile()) return true;
+  if (stat.isDirectory()) return fs.existsSync(path.join(filePath, 'index.html'));
+  return false;
 }
 
 describe('exampleSite HTML verification', () => {
@@ -107,7 +99,7 @@ describe('exampleSite HTML verification', () => {
   });
 
   it('has zero broken internal href/src links and zero leftover PureCSS classes across all HTML files', () => {
-    const htmlFiles = walkFiles(PUBLIC_DIR, '.html');
+    const htmlFiles = listHtmlFiles(PUBLIC_DIR);
     assert.ok(htmlFiles.length >= 10, `Expected at least 10 HTML files, found ${htmlFiles.length}`);
 
     const brokenLinks = [];
@@ -146,10 +138,11 @@ describe('exampleSite HTML verification', () => {
   it('renders kitchen-sink with SRI CSS, landmarks, features, and 5 local SVG refs (zero hotlinks)', () => {
     const ksPath = path.join(PUBLIC_DIR, 'posts/kitchen-sink/index.html');
     const html = fs.readFileSync(ksPath, 'utf8');
+    const tags = extractTags(html);
 
-    const linkTags = extractTags(html, 'link');
-    const themeCss = linkTags.find(
-      ({ attrs }) =>
+    const themeCss = tags.find(
+      ({ tag, attrs }) =>
+        tag === 'link' &&
         attrs.rel === 'stylesheet' &&
         /^\/css\/hugo-tufte\.min\.[a-f0-9]+\.css$/.test(attrs.href || ''),
     );
@@ -160,15 +153,13 @@ describe('exampleSite HTML verification', () => {
       'Expected sha256 SRI integrity attribute on bundled theme CSS',
     );
 
-    const mainTags = extractTags(html, 'main');
     assert.ok(
-      mainTags.some(({ attrs }) => attrs.id === 'main'),
+      tags.some(({ tag, attrs }) => tag === 'main' && attrs.id === 'main'),
       'Expected <main id="main"> landmark',
     );
 
-    const allTags = extractTags(html);
     assert.ok(
-      allTags.some(({ attrs }) => (attrs.class || '').split(/\s+/).includes('skip-link')),
+      tags.some(({ attrs }) => (attrs.class || '').split(/\s+/).includes('skip-link')),
       'Expected .skip-link anchor',
     );
 
@@ -176,7 +167,7 @@ describe('exampleSite HTML verification', () => {
       assert.ok(html.includes(token), `Expected kitchen-sink HTML to include "${token}"`);
     }
 
-    const imgTags = extractTags(html, 'img');
+    const imgTags = tags.filter(({ tag }) => tag === 'img');
     const localSvgs = imgTags.filter(({ attrs }) => /^\/img\/[^/]+\.svg$/.test(attrs.src || ''));
     assert.equal(
       localSvgs.length,

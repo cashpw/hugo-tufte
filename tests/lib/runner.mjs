@@ -52,8 +52,8 @@ function findInPath(name) {
   return null;
 }
 
-export function buildExampleSite({ dest = PUBLIC_DIR, baseURL = '/' } = {}) {
-  fs.rmSync(dest, { recursive: true, force: true });
+export function buildExampleSite() {
+  fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
   const t0 = Date.now();
   execFileSync(
     'hugo',
@@ -65,12 +65,12 @@ export function buildExampleSite({ dest = PUBLIC_DIR, baseURL = '/' } = {}) {
       '--theme',
       'hugo-tufte',
       '-b',
-      baseURL,
+      '/',
       '--gc',
       '--minify',
       '--panicOnWarning',
       '--destination',
-      dest,
+      PUBLIC_DIR,
     ],
     {
       cwd: THEME_ROOT,
@@ -78,7 +78,7 @@ export function buildExampleSite({ dest = PUBLIC_DIR, baseURL = '/' } = {}) {
       encoding: 'utf8',
     },
   );
-  return { dest, ms: Date.now() - t0 };
+  return { ms: Date.now() - t0 };
 }
 
 export function startStaticServer(dir) {
@@ -133,12 +133,12 @@ export function startStaticServer(dir) {
         new Promise((done) => {
           server.close(() => done());
         });
-      resolve({ server, port, origin, close });
+      resolve({ origin, close });
     });
   });
 }
 
-export function findChrome() {
+function findChrome() {
   if (process.env.CHROME_PATH) {
     if (isExecutable(process.env.CHROME_PATH)) {
       return process.env.CHROME_PATH;
@@ -342,40 +342,29 @@ function spawnChrome(chromePath, profileDir) {
   });
 }
 
-export async function waitForPageReady(cdp) {
-  const res = await cdp.send('Runtime.evaluate', {
-    awaitPromise: true,
-    returnByValue: true,
-    expression: `(async () => {
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
-      const imgs = Array.from(document.images);
-      for (const img of imgs) {
-        img.decoding = 'sync';
-        img.loading = 'eager';
-      }
-      for (const img of imgs) {
-        if (!img.complete || img.naturalWidth === 0) {
-          await new Promise((resolve) => {
-            img.addEventListener('load', resolve, { once: true });
-            img.addEventListener('error', resolve, { once: true });
-            setTimeout(resolve, 3000);
-          });
-        }
-        if (img.naturalWidth > 0 && typeof img.decode === 'function') {
-          try { await img.decode(); } catch (_) {}
-        }
-      }
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    })()`,
-  });
-  if (res.exceptionDetails) {
-    throw new Error(
-      `waitForPageReady failed: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text}`,
-    );
+const PAGE_READY_EXPR = `(async () => {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
   }
-}
+  const imgs = Array.from(document.images);
+  for (const img of imgs) {
+    img.decoding = 'sync';
+    img.loading = 'eager';
+  }
+  for (const img of imgs) {
+    if (!img.complete || img.naturalWidth === 0) {
+      await new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+        setTimeout(resolve, 3000);
+      });
+    }
+    if (img.naturalWidth > 0 && typeof img.decode === 'function') {
+      try { await img.decode(); } catch (_) {}
+    }
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+})()`;
 
 export async function launchChromeAndConnect({ allowedOrigin } = {}) {
   const chromePath = findChrome();
@@ -443,7 +432,6 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
 
-    let blockedExternal = [];
     let failedHttp = [];
     let consoleErrors = [];
     const blockedIds = new Set();
@@ -459,9 +447,7 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
     };
 
     cdp.on('Fetch.requestPaused', ({ requestId, networkId, request }) => {
-      const url = request.url;
-      if (!isAllowedUrl(url)) {
-        blockedExternal.push(url);
+      if (!isAllowedUrl(request.url)) {
         blockedIds.add(requestId);
         if (networkId) blockedIds.add(networkId);
         cdp.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
@@ -514,7 +500,6 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
     }
 
     async function navigate(url) {
-      blockedExternal = [];
       failedHttp = [];
       consoleErrors = [];
       blockedIds.clear();
@@ -522,10 +507,9 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
       const loadPromise = cdp.waitFor('Page.loadEventFired');
       await cdp.send('Page.navigate', { url });
       await loadPromise;
-      await waitForPageReady(cdp);
+      await evaluate(PAGE_READY_EXPR, { awaitPromise: true });
 
       return {
-        blockedExternal: [...blockedExternal],
         failedHttp: [...failedHttp],
         consoleErrors: [...consoleErrors],
       };
@@ -556,7 +540,6 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
     }
 
     return {
-      cdp,
       setViewport,
       navigate,
       evaluate,

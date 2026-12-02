@@ -93,7 +93,6 @@ function compareShot(im, goldenPath, actualPath, diffOutPath, padDir) {
       passed: true,
       kind: 'identical',
       diffPixels: 0,
-      totalPixels: actualDim.w * actualDim.h,
       diffRatio: 0,
       goldenDim: actualDim,
       actualDim,
@@ -123,7 +122,6 @@ function compareShot(im, goldenPath, actualPath, diffOutPath, padDir) {
       passed: false,
       kind: 'dimension-mismatch',
       diffPixels,
-      totalPixels,
       diffRatio,
       goldenDim,
       actualDim,
@@ -131,14 +129,10 @@ function compareShot(im, goldenPath, actualPath, diffOutPath, padDir) {
   }
 
   const passed = diffRatio <= MAX_DIFF_RATIO;
-  if (passed && fs.existsSync(diffOutPath)) {
-    fs.unlinkSync(diffOutPath);
-  }
   return {
     passed,
     kind: diffPixels === 0 ? 'zero-diff' : passed ? 'within-tolerance' : 'pixel-diff',
     diffPixels,
-    totalPixels,
     diffRatio,
     goldenDim,
     actualDim,
