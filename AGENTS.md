@@ -29,13 +29,15 @@ npm run test:visual  # Chrome CDP screenshot diffs against tests/goldens/
 npm test             # Full suite (build + html + dom + visual)
 ```
 
-For local preview or intentional visual updates on Linux (matching CI):
+For local preview or intentional visual updates:
 
 ```bash
 npm run dev                 # Local Hugo server for exampleSite
-npm run test:visual:update  # Refresh Linux goldens in tests/goldens/
+npm run test:visual:update  # Refresh local goldens in tests/goldens/ for local diffs
 npm run test:screenshots    # Regenerate images/screenshot.png and images/tn.png
 ```
+
+Committed `tests/goldens/` match GitHub Actions `ubuntu-latest` rasterization; run `.github/workflows/update-goldens.yml` (`workflow_dispatch`) to refresh canonical CI goldens from non-Ubuntu hosts (macOS/Debian).
 
 ## Downstream submodule push order (`cashpw.com`)
 

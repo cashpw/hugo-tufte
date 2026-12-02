@@ -38,6 +38,9 @@ jobs:
           if ! fc-list : family 2>/dev/null | grep -qi '^Liberation Mono$'; then
             pkgs+=(fonts-liberation)
           fi
+          if ! fc-list : family 2>/dev/null | grep -qi '^DejaVu Sans Mono$'; then
+            pkgs+=(fonts-dejavu-core)
+          fi
           if [ "${#pkgs[@]}" -gt 0 ]; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
@@ -57,8 +60,16 @@ jobs:
           google-chrome --version
           magick --version || compare --version
 
-      - name: Run full test suite
-        run: npm test
+      - name: Build and HTML checks
+        run: |
+          npm run build
+          npm run test:html
+
+      - name: DOM layout and interaction checks
+        run: npm run test:dom
+
+      - name: Visual regression checks
+        run: npm run test:visual
 
       - name: Upload visual diff report on failure
         if: failure()

@@ -173,10 +173,11 @@ npm run test:screenshots    # Regenerate Hugo gallery images/screenshot.png and 
 
 ### Visual regression testing
 
-`npm run test:visual` captures desktop (`1280x900`) and mobile (`390x844`) full-page screenshots of `exampleSite/` routes (including `/posts/kitchen-sink/`) in headless Chrome over CDP and compares them with ImageMagick against committed Linux goldens in `tests/goldens/`.
+`npm run test:visual` captures desktop (`1280x900`) and mobile (`390x844`) full-page screenshots of `exampleSite/` routes (including `/posts/kitchen-sink/`) in headless Chrome over CDP and compares them with ImageMagick against committed goldens in `tests/goldens/`.
 
+- `npm run test:html` and `npm run test:dom` are OS-independent and pass identically on macOS, Linux, and CI.
 - Failed visual runs write baseline, actual, and diff PNGs plus an HTML review report to `tmp/visual-diffs/`.
-- Regenerate goldens on Linux (matching CI font rasterization) with `npm run test:visual:update`.
+- Committed goldens in `tests/goldens/` are anchored to GitHub Actions `ubuntu-latest` font rasterization. After intentional visual changes, run the **Update Visual Goldens** workflow (`.github/workflows/update-goldens.yml`) in GitHub Actions to commit canonical CI goldens, or run `npm run test:visual:update` locally for before/after diffs on your own machine.
 
 ## History
 

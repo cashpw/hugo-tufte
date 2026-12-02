@@ -1,0 +1,83 @@
+name: Update Visual Goldens
+
+on:
+  workflow_dispatch:
+    inputs:
+      update_thumbnails:
+        description: "Also regenerate images/screenshot.png and images/tn.png"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-goldens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Hugo (standard, non-extended)
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.167.0"
+          extended: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Ensure ImageMagick and fonts
+        id: deps
+        run: |
+          pkgs=()
+          if ! command -v magick >/dev/null 2>&1 && ! command -v compare >/dev/null 2>&1; then
+            pkgs+=(imagemagick)
+          fi
+          if ! fc-list : family 2>/dev/null | grep -qi '^Liberation Mono$'; then
+            pkgs+=(fonts-liberation)
+          fi
+          if ! fc-list : family 2>/dev/null | grep -qi '^DejaVu Sans Mono$'; then
+            pkgs+=(fonts-dejavu-core)
+          fi
+          if [ "${#pkgs[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+          fi
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "has_chrome=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_chrome=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Chrome
+        if: steps.deps.outputs.has_chrome != 'true'
+        uses: browser-actions/setup-chrome@v2
+
+      - name: Regenerate CI visual goldens
+        run: npm run test:visual:update
+
+      - name: Regenerate gallery thumbnails
+        if: ${{ inputs.update_thumbnails }}
+        run: npm run test:screenshots
+
+      - name: Verify full test suite against refreshed goldens
+        run: npm test
+
+      - name: Commit and push refreshed goldens
+        run: |
+          if [ -z "$(git status --porcelain tests/goldens/ images/)" ]; then
+            echo "No golden or thumbnail changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/goldens/
+          if [ "${{ inputs.update_thumbnails }}" = "true" ]; then
+            git add images/screenshot.png images/tn.png
+          fi
+          git commit -m "chore: Update ubuntu-latest CI visual goldens"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
