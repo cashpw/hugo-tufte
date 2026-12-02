@@ -1,16 +1,61 @@
+{{- $pageTitle := cond .IsHome .Site.Title (printf "%s - %s" .Title .Site.Title) -}}
+{{- $ogTitle := cond .IsHome .Site.Title .Title -}}
+{{- $description := "" -}}
+{{- with .Description -}}
+  {{- $description = . -}}
+{{- else -}}
+  {{- if and .IsHome .Site.Params.description -}}
+    {{- $description = .Site.Params.description -}}
+  {{- else if .Content -}}
+    {{- $clean := .Content
+        | replaceRE `(?s)<label[^>]*class="[^"]*margin-toggle[^"]*"[^>]*>.*?</label>` ""
+        | replaceRE `(?s)<input[^>]*class="[^"]*margin-toggle[^"]*"[^>]*/?>` ""
+        | replaceRE `(?s)<span class="(?:sidenote|marginnote)"[^>]*>.*?</span>` ""
+        | replaceRE `(?s)<a[^>]*class="[^"]*heading-anchor[^"]*"[^>]*>.*?</a>` ""
+        | replaceRE `(?:</(?:p|div|h[1-6]|li|blockquote|tr|section)>|<br\s*/?>)` " "
+        | plainify
+        | htmlUnescape
+        | replaceRE `\s+` " "
+        | strings.TrimSpace -}}
+    {{- $description = $clean | truncate 160 -}}
+  {{- end -}}
+  {{- if not $description -}}
+    {{- $description = .Site.Params.description | default .Site.Title -}}
+  {{- end -}}
+{{- end -}}
+{{- $description = $description | replaceRE `\s+` " " | strings.TrimSpace -}}
 <head>
-<title>{{ .Title  }} - {{ .Site.Title }}</title>
+<title>{{ $pageTitle }}</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description"
-    content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . }}{{ else }}{{ .Site.Params.description }}{{end }}{{ end }} ">
-<link rel="canonical" href="{{ .Permalink }}" />
-<!-- favicon -->
-{{ if .Site.Params.favicon }}
-<link rel="icon" href="{{ .Site.Params.favicon | absURL }}" />
-{{ end }}
-{{ if .Site.Params.touchicon }}
-<link rel="apple-touch-icon" href="{{ .Site.Params.touchicon | absURL }}" />
-{{ end }}
-{{ partial "header_includes.html" . }}
+<meta name="description" content="{{ $description }}">
+<meta name="theme-color" content="#fffff8">
+<link rel="canonical" href="{{ .Permalink }}">
+{{- with .Site.Home.OutputFormats.Get "RSS" }}
+<link rel="alternate" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ $.Site.Title }}">
+{{- end }}
+{{- if .Site.Params.favicon }}
+<link rel="icon" href="{{ .Site.Params.favicon | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-32x32.png" }}
+<link rel="icon" type="image/png" sizes="32x32" href="{{ "favicon-32x32.png" | relURL }}">
+{{- end }}
+{{- if fileExists "static/favicon-16x16.png" }}
+<link rel="icon" type="image/png" sizes="16x16" href="{{ "favicon-16x16.png" | relURL }}">
+{{- end }}
+{{- if .Site.Params.touchicon }}
+<link rel="apple-touch-icon" sizes="180x180" href="{{ .Site.Params.touchicon | relURL }}">
+{{- end }}
+{{- if fileExists "static/site.webmanifest" }}
+<link rel="manifest" href="{{ "site.webmanifest" | relURL }}">
+{{- end }}
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $description }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:site_name" content="{{ .Site.Title }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $ogTitle }}">
+<meta name="twitter:description" content="{{ $description }}">
+{{ partialCached "header_includes.html" . }}
 </head>

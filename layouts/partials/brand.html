@@ -1,5 +1,9 @@
 <header class="brand">
-  <p class="site-title"><a href="/">{{ .Site.Title}}</a></p>
+  {{- if .IsHome }}
+  <h1 class="site-title"><a href="/">{{ .Site.Title }}</a></h1>
+  {{- else }}
+  <p class="site-title"><a href="/">{{ .Site.Title }}</a></p>
+  {{- end }}
   {{- if .Site.Params.subtitle }}
   <p class="subtitle">{{ .Site.Params.subtitle }}</p>
   {{- end }} {{ partial "nav.html" . }}

@@ -5,11 +5,11 @@
 */}}
 
 {{ define "main" }}
-<article id="main">
+<article>
   {{ partial "brand.html" . }}
   {{ partial "content.header.html" . }}
   {{ partial "toc.html" . }}
   <section>{{ .Content }}</section>
-  <section>{{ partial "footer.html" . }}</section>
+  {{- with partial "footer.html" . }}<section>{{ . }}</section>{{ end }}
 </article>
 {{ end }}

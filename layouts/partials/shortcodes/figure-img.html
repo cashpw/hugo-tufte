@@ -1,0 +1,24 @@
+{{- $src := .src -}}
+{{- $alt := .alt -}}
+{{- $link := .link -}}
+{{- $img := false -}}
+{{- if and $src (not (urls.Parse $src).IsAbs) -}}
+  {{- $resPath := strings.TrimPrefix "/" $src -}}
+  {{- with resources.Get $resPath -}}
+    {{- if and (eq .ResourceType "image") (ne .MediaType.SubType "svg+xml") -}}
+      {{- $img = . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $link }}<a href="{{ . }}">{{ end -}}
+{{- if $img -}}
+  {{- $webp := cond (gt $img.Width 1800) ($img.Resize "1800x webp q82") ($img.Process "webp q82") -}}
+  {{- $fallback := cond (gt $img.Width 1800) ($img.Resize "1800x q82") $img -}}
+  <picture>
+    <source srcset="{{ $webp.RelPermalink }}" type="image/webp">
+    <img src="{{ $fallback.RelPermalink }}" alt="{{ $alt }}" width="{{ $fallback.Width }}" height="{{ $fallback.Height }}" loading="lazy" decoding="async">
+  </picture>
+{{- else -}}
+  <img src="{{ $src }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+{{- end -}}
+{{- if $link }}</a>{{ end -}}

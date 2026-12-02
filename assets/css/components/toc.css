@@ -3,8 +3,18 @@
 details summary {
     vertical-align: top;
     padding: 0.3em 0.5em;
-    outline: none;
     /*color: rgba(65, 70, 75, 1);*/
+}
+
+details summary:focus:not(:focus-visible),
+.toc summary:focus:not(:focus-visible) {
+    outline: none;
+}
+
+details summary:focus-visible,
+.toc summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }
 
 details summary.year {
@@ -21,10 +31,6 @@ details summary.year {
 
 .toc summary:hover {
     cursor: pointer;
-}
-
-.toc summary:focus {
-    outline: none;
 }
 
 .toc nav {

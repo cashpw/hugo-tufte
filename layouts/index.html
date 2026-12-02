@@ -1,5 +1,5 @@
 {{ define "main" }}
-<article id="main" class="home-page">
+<article class="home-page">
   {{ partial "brand.html" . }} {{ with .Content }}
   <section>{{ . }}</section>
   {{ end }} {{- $posts := where .Site.RegularPages "Type" "in"

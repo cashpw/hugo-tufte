@@ -3,8 +3,10 @@
 {{- partial "header.html" . -}}
 
 <body>
-
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main">
 {{ block "main" . }}{{ end }}
+</main>
 
 {{ if or .Params.math (and .Site.Params.math (ne .Params.math false)) }}
   {{ partial "math.html" . }}

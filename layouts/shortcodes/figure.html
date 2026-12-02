@@ -1,14 +1,26 @@
-{{ $alt := .Get "alt" | default "Image" }}
-{{ $type := .Get "type" | default "normal" }}
-{{- if eq (.Get "class") "fullwidth" }}
-{{- $type = "full" }}
-{{- end }}
+{{- $alt := .Get "alt" -}}
+{{- if not $alt -}}
+  {{- with .Get "caption" -}}
+    {{- $alt = . | markdownify | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- else -}}
+    {{- with .Get "title" -}}
+      {{- $alt = . | markdownify | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+    {{- else -}}
+      {{- $alt = "" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $type := .Get "type" | default "normal" -}}
+{{- if eq (.Get "class") "fullwidth" -}}
+  {{- $type = "full" -}}
+{{- end -}}
 {{- $ind := .Get "ind" | default .Site.Params.marginNoteInd -}}
+{{- $imgCtx := dict "src" (.Get "src") "alt" $alt "link" (.Get "link") -}}
 
 <!-- get a default label just in case -->
 {{- $label := printf "%#v" (add .Ordinal 1) | printf "%s%s" "marginfig-" | printf "%s" -}}
 {{- if .Get "label" -}}
-{{- $label = .Get "label" -}}
+  {{- $label = .Get "label" -}}
 {{- end -}}
 
 <!-- begin figure tag -->
@@ -22,25 +34,21 @@
 
 <!-- begin child elements -->
 {{- if eq $type "full" -}}<!-- child for full -->
-  {{ with .Get "link" }}<a href="{{ . }}">{{ end }}
-  <img src="{{ .Get "src" }}" alt="{{ $alt }}">
-  {{ if .Get "link" }}</a>{{ end }}
+  {{ partial "shortcodes/figure-img.html" $imgCtx }}
   <figcaption>
-{{- else -}}<!--  child for margin or normal (begin) -->
+{{- else -}}<!-- child for margin or normal (begin) -->
 
   {{- if or (or (.Get "caption") (.Get "attr")) (eq $type "margin") -}}<!-- begin marginnote -->
     <label for="{{ $label }}" class="margin-toggle marginnote-ind">{{ $ind }}</label>
-    <input type="checkbox" id="{{ $label }}" class="margin-toggle"/>
+    <input type="checkbox" id="{{ $label }}" class="margin-toggle" aria-label="Toggle margin note"/>
     <span class="marginnote">
   {{- end -}}
 
   {{- if eq $type "margin" -}}<!-- margin image inside marginnote -->
-    {{ with .Get "link" }}<a href="{{ . }}">{{ end }}
-    <img src="{{ .Get "src" }}" alt="{{ $alt }}">
-    {{ if .Get "link" }}</a>{{ end }}
+    {{ partial "shortcodes/figure-img.html" $imgCtx }}
   {{- end -}}
 
-{{- end -}}<!--  child for margin or normal (end) -->
+{{- end -}}<!-- child for margin or normal (end) -->
 
 {{ with .Get "title"}}<strong>{{ . | markdownify }}. </strong>{{ end}}
 {{ with .Get "caption"}}{{ . | markdownify }}{{ end }}
@@ -49,14 +57,12 @@
 <!-- end child elements -->
 {{ if eq $type "full" }}<!-- end full -->
   </figcaption>
-{{ else }}<!--  end margin or normal -->
+{{ else }}<!-- end margin or normal -->
   {{- if or (or (.Get "caption") (.Get "attr")) (eq $type "margin") -}}</span>{{- end -}}<!-- end marginnote -->
 {{ end }}
 
 {{ if (eq $type "normal") }}
-  {{ with .Get "link" }}<a href="{{ . }}">{{ end }}
-  <img src="{{ .Get "src" }}" alt="{{ $alt }}">
-  {{ if .Get "link" }}</a>{{ end }}
+  {{ partial "shortcodes/figure-img.html" $imgCtx }}
 {{ end }}
 
 <!-- end figure tag -->

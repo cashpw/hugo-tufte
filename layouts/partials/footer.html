@@ -1,6 +1,22 @@
+{{- $hasPrevNext := and .Site.Params.showPreviousNextPost (or .Prev .Next) -}}
+{{- $socialKeys := slice "twitter" "linkedin" "github" "gitlab" "patreon" "youtube" "medium" "reddit" "stackoverflow" "instagram" "mastodon" "orcid" "google_scholar" -}}
+{{- $hasSocials := false -}}
+{{- range $socialKeys -}}
+  {{- if isset $.Site.Params . -}}
+    {{- $hasSocials = true -}}
+  {{- end -}}
+{{- end -}}
+{{- $hasFooterMenu := false -}}
+{{- with .Site.Menus.footer -}}
+  {{- $hasFooterMenu = gt (len .) 0 -}}
+{{- end -}}
+{{- $hasPoweredBy := .Site.Params.showPoweredBy -}}
+{{- $hasCopyright := or (isset .Site.Params "copyright") (isset .Site.Params "copyrightHolder") -}}
+
+{{- if or $hasPrevNext $hasSocials $hasFooterMenu $hasPoweredBy $hasCopyright -}}
 <footer class="page-footer">
 
-{{- if .Site.Params.showPreviousNextPost -}}
+{{- if $hasPrevNext -}}
 <div class="previous-post" style="display:inline-block;">
   {{ if .Prev }}
   <a class="link-reverse" href="{{ .Prev.Permalink }}?ref=footer">« {{ .Prev.Title | truncate 50 "..."}}</a>
@@ -12,14 +28,15 @@
   <a class="link-reverse" href="{{ .Next.Permalink }}?ref=footer">{{ .Next.Title | truncate 50 "..." }} »</a>
   {{ end }}
 </div>
-{{ end }}
+{{- end -}}
 
+{{- if or $hasSocials $hasFooterMenu -}}
 <ul class="page-footer-menu">
   {{/* SOCIALS */}}
   {{ if isset .Site.Params "twitter" }}
   <li><a href="https://twitter.com/{{.Site.Params.twitter}}">Twitter</a></li>
   {{ end }}
-  
+
   {{ if isset .Site.Params "linkedin" }}
   <li><a href="https://linkedin.com/in/{{.Site.Params.linkedin}}">LinkedIn</a></li>
   {{ end }}
@@ -72,15 +89,16 @@
     <li><a href="{{.URL}}">{{.Pre }} {{ .Name }}</a></li>
   {{ end }}
 </ul>
+{{- end -}}
 
-{{ if .Site.Params.showPoweredBy}}
+{{ if $hasPoweredBy }}
 <p>
   Powered by <a href="https://gohugo.io">Hugo</a> and the
   <a href="https://github.com/cashpw/hugo-tufte">Tufte theme</a>.
 </p>
 {{ end }}
 
-{{ if or ( isset .Site.Params "copyright" ) ( isset .Site.Params "copyrightHolder" ) }}
+{{ if $hasCopyright }}
 <div class="copyright">
 <p>
   {{ with .Site.Params.copyright }}
@@ -95,3 +113,4 @@
 {{ end }}
 
 </footer>
+{{- end -}}
