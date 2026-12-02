@@ -51,6 +51,10 @@ details summary.year {
 }
 
 /* Desktop sticky left-sidebar Table of Contents */
+aside.toc-sidebar {
+    padding: 1rem 0;
+}
+
 .toc-desktop {
     display: none;
 }
@@ -160,7 +164,7 @@ details summary.year {
         margin-top: 5rem;
         max-height: calc(100vh - 4rem);
         overflow-y: auto;
-        padding-right: 0.75rem;
+        padding: 0 0.75rem 0 0;
         scrollbar-width: thin;
     }
 
@@ -170,20 +174,5 @@ details summary.year {
 
     .toc-mobile {
         display: none;
-    }
-}
-
-@media (max-width: 1199px) {
-    aside.toc-sidebar {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-    }
-
-    .toc-desktop {
-        display: none;
-    }
-
-    .toc-mobile {
-        display: block;
     }
 }

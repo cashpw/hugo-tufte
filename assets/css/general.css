@@ -124,8 +124,7 @@ section > blockquote,
 }
 
 section a,
-section :not(pre) > code,
-.csl-bib-body {
+section :not(pre) > code {
   overflow-wrap: anywhere;
 }
 

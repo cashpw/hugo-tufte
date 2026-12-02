@@ -397,12 +397,6 @@ pre > code {
     display: block;
 }
 
-pre.fullwidth {
-    max-width: 90%;
-    margin-left: auto;
-    margin-right: auto;
-}
-
 pre.fullwidth > code {
     width: 100%;
     margin-left: 0;
@@ -485,8 +479,7 @@ label.margin-toggle:not(.sidenote-number) {
     }
 
     .fullwidth,
-    figure.fullwidth,
-    pre.fullwidth {
+    figure.fullwidth {
         max-width: 100%;
     }
 

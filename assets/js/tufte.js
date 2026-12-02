@@ -4,10 +4,20 @@
   const STORAGE_KEY = 'theme';
   const THEME_COLORS = { light: '#fffff8', dark: '#151515' };
 
+  function getFragmentId(anchor) {
+    const raw = anchor.getAttribute('href').slice(1);
+    if (!raw) return '';
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+
   function initThemeToggle() {
     const root = document.documentElement;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const toggles = Array.from(document.querySelectorAll('.theme-toggle'));
+    const toggles = document.querySelectorAll('.theme-toggle');
     const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     function getStoredTheme() {
@@ -16,14 +26,6 @@
         return val === 'light' || val === 'dark' ? val : null;
       } catch {
         return null;
-      }
-    }
-
-    function setStoredTheme(theme) {
-      try {
-        localStorage.setItem(STORAGE_KEY, theme);
-      } catch {
-        // Ignore storage errors in strict privacy browsers.
       }
     }
 
@@ -47,7 +49,11 @@
     for (const btn of toggles) {
       btn.addEventListener('click', () => {
         const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        setStoredTheme(next);
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          // Ignore storage errors in strict privacy browsers.
+        }
         applyTheme(next);
       });
     }
@@ -62,19 +68,13 @@
   }
 
   function initTocScrollSpy() {
-    const links = Array.from(document.querySelectorAll('.toc-desktop a[href^="#"]'));
+    const links = document.querySelectorAll('.toc-desktop a[href^="#"]');
     if (links.length === 0) return;
 
     const items = [];
     for (const link of links) {
-      const raw = link.getAttribute('href').slice(1);
-      if (!raw) continue;
-      let id = raw;
-      try {
-        id = decodeURIComponent(raw);
-      } catch {
-        // Keep raw fragment id.
-      }
+      const id = getFragmentId(link);
+      if (!id) continue;
       const heading = document.getElementById(id);
       if (heading) {
         items.push({ link, heading });
@@ -144,38 +144,32 @@
     if (!document.querySelector('.csl-bib-body')) return;
 
     const citationsByEntry = new Map();
-    const anchors = Array.from(document.querySelectorAll('a[href^="#"]'));
+    const anchors = document.querySelectorAll('a[href^="#"]');
 
     for (const anchor of anchors) {
       if (anchor.closest('.csl-bib-body')) continue;
-      const raw = anchor.getAttribute('href').slice(1);
-      if (!raw) continue;
-      let targetId = raw;
-      try {
-        targetId = decodeURIComponent(raw);
-      } catch {
-        // Keep raw target id.
-      }
+      const targetId = getFragmentId(anchor);
+      if (!targetId) continue;
       const target = document.getElementById(targetId);
       if (!target) continue;
       const entry = target.closest('.csl-entry');
       if (!entry || !entry.closest('.csl-bib-body')) continue;
 
-      let group = citationsByEntry.get(entry);
-      if (!group) {
-        group = { targetId, refs: [] };
-        citationsByEntry.set(entry, group);
+      let refs = citationsByEntry.get(entry);
+      if (!refs) {
+        refs = [];
+        citationsByEntry.set(entry, refs);
       }
 
-      const n = group.refs.length + 1;
+      const n = refs.length + 1;
       if (!anchor.id) {
         anchor.id = `cite-ref-${targetId}-${n}`;
       }
       anchor.classList.add('cite-ref');
-      group.refs.push(anchor.id);
+      refs.push(anchor.id);
     }
 
-    for (const [entry, group] of citationsByEntry) {
+    for (const [entry, refs] of citationsByEntry) {
       if (entry.querySelector('.bib-backref')) continue;
       const host =
         entry.lastElementChild && entry.lastElementChild.tagName === 'P'
@@ -184,10 +178,10 @@
 
       host.appendChild(document.createTextNode(' '));
 
-      if (group.refs.length === 1) {
+      if (refs.length === 1) {
         const back = document.createElement('a');
         back.className = 'bib-backref';
-        back.href = `#${group.refs[0]}`;
+        back.href = `#${refs[0]}`;
         back.setAttribute('aria-label', 'Jump back to citation');
         back.textContent = '\u21a9\ufe0e';
         host.appendChild(back);
@@ -197,7 +191,7 @@
         wrap.setAttribute('aria-label', 'Jump back to citations');
         wrap.appendChild(document.createTextNode('\u21a9\ufe0e'));
 
-        group.refs.forEach((refId, idx) => {
+        refs.forEach((refId, idx) => {
           wrap.appendChild(document.createTextNode(' '));
           const back = document.createElement('a');
           back.className = 'bib-backref';

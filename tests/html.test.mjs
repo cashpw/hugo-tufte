@@ -153,31 +153,27 @@ describe('exampleSite HTML verification', () => {
       'Expected sha256 SRI integrity attribute on bundled theme CSS',
     );
 
-    const scriptTags = [];
-    const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    const scriptAttrs = [];
+    const scriptRe = /<script\b([^>]*)>[\s\S]*?<\/script>/gi;
     let sm;
     while ((sm = scriptRe.exec(html)) !== null) {
-      scriptTags.push({
-        attrs: parseAttributes(sm[1]),
-        body: sm[2],
-        index: sm.index,
-      });
+      scriptAttrs.push(parseAttributes(sm[1]));
     }
 
-    const themeJs = scriptTags.find(
-      ({ attrs }) =>
+    const themeJs = scriptAttrs.find(
+      (attrs) =>
         'defer' in attrs &&
         /^\/js\/tufte\.min\.[a-f0-9]+\.js$/.test(attrs.src || ''),
     );
     assert.ok(themeJs, 'Expected deferred fingerprinted /js/tufte.min.<hash>.js script tag');
     assert.match(
-      themeJs.attrs.integrity || '',
+      themeJs.integrity || '',
       /^sha256-[A-Za-z0-9+/=]+$/,
       'Expected sha256 SRI integrity attribute on bundled theme JS',
     );
     assert.ok(
-      targetExists(resolveInternalTarget(themeJs.attrs.src, ksPath)),
-      `Expected built JS bundle to exist: ${themeJs.attrs.src}`,
+      targetExists(resolveInternalTarget(themeJs.src, ksPath)),
+      `Expected built JS bundle to exist: ${themeJs.src}`,
     );
 
     const headMatch = html.match(/<head>([\s\S]*?)<\/head>/i);

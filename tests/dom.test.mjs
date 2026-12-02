@@ -128,9 +128,6 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         const tocMobile = document.querySelector('.toc-mobile');
         const contentHeader = document.querySelector('section.content-header');
         const contentBody = document.querySelector('section.content-body');
-        const tocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
-        const headerRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
-        const bodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
 
         const initialActive = document.querySelector('.toc-desktop a.is-active');
         const initialActiveHref = initialActive ? initialActive.getAttribute('href') : null;
@@ -149,26 +146,26 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         window.scrollTo(0, 0);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        const freshTocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
-        const freshBodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
-        const freshHeaderRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
+        const tocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
+        const bodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
+        const headerRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
 
         // Centered .fullwidth figures
         const fullwidthFigures = Array.from(document.querySelectorAll('section.content-body figure.fullwidth')).map((fig) => {
           const r = fig.getBoundingClientRect();
-          const leftGap = r.left - freshBodyRect.left;
-          const rightGap = freshBodyRect.right - r.right;
+          const leftGap = r.left - bodyRect.left;
+          const rightGap = bodyRect.right - r.right;
           return {
             leftGap,
             rightGap,
             gapDiff: Math.abs(leftGap - rightGap),
-            overlapsToc: freshTocRect ? r.left < freshTocRect.right : false,
+            overlapsToc: tocRect ? r.left < tocRect.right : false,
           };
         });
 
         // Heading & table 55% measure constraint
-        const headerMaxRight = freshHeaderRect.left + freshHeaderRect.width * 0.55 + 2;
-        const bodyMaxRight = freshBodyRect.left + freshBodyRect.width * 0.55 + 2;
+        const headerMaxRight = headerRect.left + headerRect.width * 0.55 + 2;
+        const bodyMaxRight = bodyRect.left + bodyRect.width * 0.55 + 2;
         const titleEl = document.querySelector('h1.content-title');
         const headingOverruns = [];
         if (titleEl && titleEl.getBoundingClientRect().right > headerMaxRight) {
@@ -495,6 +492,24 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
   });
 
   it('toggles dark mode, persists across reload, and follows prefers-color-scheme: dark', async () => {
+    const readThemeState = () =>
+      browser.evaluate(`(() => ({
+        theme: document.documentElement.dataset.theme,
+        bg: getComputedStyle(document.body).backgroundColor,
+        fg: getComputedStyle(document.body).color,
+        stored: localStorage.getItem('theme'),
+        meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+        pressed: document.querySelector('.theme-toggle')?.getAttribute('aria-pressed'),
+      }))()`);
+    const clickThemeToggle = () =>
+      browser.evaluate(
+        `(async () => {
+          document.querySelector('.theme-toggle').click();
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        })()`,
+        { awaitPromise: true },
+      );
+
     await browser.setViewport(VIEWPORTS[0]);
     try {
       await browser.setEmulatedMedia({ features: [{ name: 'prefers-color-scheme', value: 'light' }] });
@@ -502,32 +517,14 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       await browser.evaluate(`localStorage.removeItem('theme')`);
       await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
 
-      const initial = await browser.evaluate(`(() => ({
-        theme: document.documentElement.dataset.theme,
-        bg: getComputedStyle(document.body).backgroundColor,
-        fg: getComputedStyle(document.body).color,
-        stored: localStorage.getItem('theme'),
-      }))()`);
+      const initial = await readThemeState();
       assert.equal(initial.theme, 'light');
       assert.equal(initial.bg, 'rgb(255, 255, 248)');
       assert.equal(initial.fg, 'rgb(17, 17, 17)');
       assert.equal(initial.stored, null);
 
-      const afterDark = await browser.evaluate(
-        `(async () => {
-          document.querySelector('.theme-toggle').click();
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          return {
-            theme: document.documentElement.dataset.theme,
-            bg: getComputedStyle(document.body).backgroundColor,
-            fg: getComputedStyle(document.body).color,
-            stored: localStorage.getItem('theme'),
-            meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
-            pressed: document.querySelector('.theme-toggle')?.getAttribute('aria-pressed'),
-          };
-        })()`,
-        { awaitPromise: true },
-      );
+      await clickThemeToggle();
+      const afterDark = await readThemeState();
       assert.equal(afterDark.theme, 'dark');
       assert.equal(afterDark.bg, 'rgb(21, 21, 21)');
       assert.equal(afterDark.fg, 'rgb(221, 221, 221)');
@@ -537,31 +534,15 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
 
       // Reload persists dark mode
       await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
-      const afterReload = await browser.evaluate(`(() => ({
-        theme: document.documentElement.dataset.theme,
-        bg: getComputedStyle(document.body).backgroundColor,
-        fg: getComputedStyle(document.body).color,
-        stored: localStorage.getItem('theme'),
-      }))()`);
+      const afterReload = await readThemeState();
       assert.equal(afterReload.theme, 'dark');
       assert.equal(afterReload.bg, 'rgb(21, 21, 21)');
       assert.equal(afterReload.fg, 'rgb(221, 221, 221)');
       assert.equal(afterReload.stored, 'dark');
 
       // Click again returns to light mode
-      const afterLight = await browser.evaluate(
-        `(async () => {
-          document.querySelector('.theme-toggle').click();
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          return {
-            theme: document.documentElement.dataset.theme,
-            bg: getComputedStyle(document.body).backgroundColor,
-            fg: getComputedStyle(document.body).color,
-            stored: localStorage.getItem('theme'),
-          };
-        })()`,
-        { awaitPromise: true },
-      );
+      await clickThemeToggle();
+      const afterLight = await readThemeState();
       assert.equal(afterLight.theme, 'light');
       assert.equal(afterLight.bg, 'rgb(255, 255, 248)');
       assert.equal(afterLight.fg, 'rgb(17, 17, 17)');
@@ -571,12 +552,7 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       await browser.evaluate(`localStorage.removeItem('theme')`);
       await browser.setEmulatedMedia({ features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
       await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
-      const emulatedDark = await browser.evaluate(`(() => ({
-        theme: document.documentElement.dataset.theme,
-        bg: getComputedStyle(document.body).backgroundColor,
-        fg: getComputedStyle(document.body).color,
-        stored: localStorage.getItem('theme'),
-      }))()`);
+      const emulatedDark = await readThemeState();
       assert.equal(emulatedDark.theme, 'dark');
       assert.equal(emulatedDark.bg, 'rgb(21, 21, 21)');
       assert.equal(emulatedDark.fg, 'rgb(221, 221, 221)');
