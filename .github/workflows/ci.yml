@@ -28,10 +28,34 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Ensure ImageMagick and fonts
+        id: deps
+        run: |
+          pkgs=()
+          if ! command -v magick >/dev/null 2>&1 && ! command -v compare >/dev/null 2>&1; then
+            pkgs+=(imagemagick)
+          fi
+          if ! fc-list : family 2>/dev/null | grep -qi '^Liberation Mono$'; then
+            pkgs+=(fonts-liberation)
+          fi
+          if [ "${#pkgs[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+          fi
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "has_chrome=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_chrome=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Chrome
+        if: steps.deps.outputs.has_chrome != 'true'
+        uses: browser-actions/setup-chrome@v2
+
       - name: Verify Chrome and ImageMagick
         run: |
           google-chrome --version
-          magick --version || convert --version
+          magick --version || compare --version
 
       - name: Run full test suite
         run: npm test
