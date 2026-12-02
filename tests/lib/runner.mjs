@@ -288,6 +288,18 @@ class CDPClient {
   }
 }
 
+function killProcessTree(proc, signal) {
+  try {
+    if (process.platform !== 'win32' && proc.pid) {
+      process.kill(-proc.pid, signal);
+    } else {
+      proc.kill(signal);
+    }
+  } catch {
+    // Process may have already exited.
+  }
+}
+
 function spawnChrome(chromePath, profileDir) {
   return new Promise((resolve, reject) => {
     const chrome = spawn(
@@ -310,34 +322,56 @@ function spawnChrome(chromePath, profileDir) {
         `--user-data-dir=${profileDir}`,
         'about:blank',
       ],
-      { stdio: ['ignore', 'ignore', 'pipe'] },
+      {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        detached: process.platform !== 'win32',
+      },
     );
 
+    const portFile = path.join(profileDir, 'DevToolsActivePort');
     let stderr = '';
     let settled = false;
-    const timeout = setTimeout(() => {
+
+    const finish = (err, value) => {
       if (settled) return;
       settled = true;
-      chrome.kill('SIGKILL');
-      reject(new Error(`Timed out waiting for Chrome DevTools. stderr:\n${stderr}`));
-    }, 15000);
+      clearTimeout(timeout);
+      clearInterval(poller);
+      if (err) {
+        reject(err);
+      } else {
+        resolve(value);
+      }
+    };
+
+    const timeout = setTimeout(() => {
+      killProcessTree(chrome, 'SIGKILL');
+      finish(new Error(`Timed out waiting for Chrome DevTools (45s). stderr:\n${stderr}`));
+    }, 45000);
+
+    const poller = setInterval(() => {
+      try {
+        if (!fs.existsSync(portFile)) return;
+        const lines = fs.readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+        if (lines.length >= 2 && /^\d+$/.test(lines[0]) && lines[1].startsWith('/')) {
+          finish(null, { chrome, browserWsUrl: `ws://127.0.0.1:${lines[0]}${lines[1]}` });
+        }
+      } catch {
+        // Retry while Chrome finishes writing DevToolsActivePort.
+      }
+    }, 50);
 
     chrome.stderr.on('data', (chunk) => {
       if (settled) return;
       stderr += chunk.toString();
       const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
       if (match) {
-        settled = true;
-        clearTimeout(timeout);
-        resolve({ chrome, browserWsUrl: match[1] });
+        finish(null, { chrome, browserWsUrl: match[1] });
       }
     });
 
     chrome.on('exit', (code) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      reject(new Error(`Chrome exited early with code ${code}. stderr:\n${stderr}`));
+      finish(new Error(`Chrome exited early with code ${code}. stderr:\n${stderr}`));
     });
   });
 }
@@ -381,23 +415,14 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
     if (chrome && chrome.exitCode === null) {
       await new Promise((resolve) => {
         const timer = setTimeout(() => {
-          try {
-            chrome.kill('SIGKILL');
-          } catch {
-            // ignore
-          }
+          killProcessTree(chrome, 'SIGKILL');
           resolve();
         }, 3000);
         chrome.once('exit', () => {
           clearTimeout(timer);
           resolve();
         });
-        try {
-          chrome.kill('SIGTERM');
-        } catch {
-          clearTimeout(timer);
-          resolve();
-        }
+        killProcessTree(chrome, 'SIGTERM');
       });
     }
     try {
