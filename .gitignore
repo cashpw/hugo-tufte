@@ -1,22 +1,12 @@
-## custom
-
+## Custom
 /_drafts/
+tmp/
 
-## macos
-
-# General
+## macOS
 .DS_Store
 .AppleDouble
 .LSOverride
-
-# Icon must end with two \r
-Icon
-
-
-# Thumbnails
 ._*
-
-# Files that might appear in the root of a volume
 .DocumentRevisions-V100
 .fseventsd
 .Spotlight-V100
@@ -24,34 +14,25 @@ Icon
 .Trashes
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
-
-# Directories potentially created on remote AFP share
 .AppleDB
 .AppleDesktop
 Network Trash Folder
 Temporary Items
 .apdisk
 
-## hugo
-
+## Hugo
 *.patch
-
-# Generated files by hugo
 /public/
-exampleSite/public/*
-/resources/_gen/
-/exampleSite/resources/_gen/
+exampleSite/public/
+/resources/
+exampleSite/resources/
 /assets/jsconfig.json
 hugo_stats.json
-
-# Node
-package-lock.json
-node_modules
-
-# Executable may be added to repository
+.hugo_build.lock
 hugo.exe
 hugo.darwin
 hugo.linux
 
-# Temporary lock file while building
-.hugo_build.lock
+## Node
+package-lock.json
+node_modules/

@@ -1,14 +1,16 @@
 name = "Tufte"
 license = "MIT"
-licenselink = "https://github.com/loikein/hugo-tufte/blob/main/LICENSE.md"
-description = "A minimalist blog theme using Tufte-css."
-homepage = "https://github.com/loikein/hugo-tufte"
-demo = "https://slashformotion.github.io/hugo-tufte/"
-tags = ["blog", "tufte", "minimal", 'light', "personal"]
+licenselink = "https://github.com/cashpw/hugo-tufte/blob/main/LICENSE.md"
+description = "A plain-CSS Tufte theme for Hugo."
+homepage = "https://github.com/cashpw/hugo-tufte"
+demo = "https://cashpw.github.io/hugo-tufte/"
+tags = ["blog", "tufte", "minimal", "light", "personal"]
 features = ["math", "tufte-css", "tufte"]
-min_version = 0.83
+min_version = "0.158.0"
 
 authors = [
-  {name = "Shawn O'Hare", homepage = "http://www.shawnohare.com"},
-  {name = "Slashformotion", homepage = "https://github.com/slashformotion"}
+  { name = "Cash Prokop-Weaver", homepage = "https://cashpw.com" },
+  { name = "Loikein", homepage = "https://github.com/loikein" },
+  { name = "Slashformotion", homepage = "https://github.com/slashformotion" },
+  { name = "Shawn O'Hare", homepage = "http://www.shawnohare.com" }
 ]

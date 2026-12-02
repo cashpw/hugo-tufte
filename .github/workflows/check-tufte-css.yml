@@ -1,0 +1,61 @@
+name: Check Upstream tufte-css
+
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-tufte-css:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new edwardtufte/tufte-css release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          pinned="$(sed -nE 's|^/\* Based on edwardtufte/tufte-css (v[^[:space:]]+) \*/$|\1|p' assets/css/tufte.css | head -n 1)"
+          if [ -z "$pinned" ]; then
+            echo "Could not parse pinned tufte-css version from assets/css/tufte.css" >&2
+            exit 1
+          fi
+
+          latest="$(gh api repos/edwardtufte/tufte-css/releases/latest --jq .tag_name)"
+          if [ -z "$latest" ]; then
+            echo "Could not fetch latest edwardtufte/tufte-css release tag" >&2
+            exit 1
+          fi
+
+          echo "Pinned: $pinned"
+          echo "Latest: $latest"
+
+          if [ "$pinned" = "$latest" ]; then
+            echo "Already up to date."
+            exit 0
+          fi
+
+          title="Update tufte-css to ${latest}"
+          existing="$(gh issue list --state open --limit 100 --json title | jq --arg title "$title" '[.[] | select(.title == $title)] | length')"
+          if [ "$existing" -gt 0 ]; then
+            echo "Open issue '${title}' already exists; skipping."
+            exit 0
+          fi
+
+          gh issue create \
+            --title "$title" \
+            --body "$(cat <<EOF
+          A new release of \`edwardtufte/tufte-css\` is available: **${latest}** (currently pinned to **${pinned}** in \`assets/css/tufte.css\`).
+
+          - Release: https://github.com/edwardtufte/tufte-css/releases/tag/${latest}
+          - Diff: https://github.com/edwardtufte/tufte-css/compare/${pinned}...${latest}
+
+          Review upstream changes in \`tufte.css\`, port applicable fixes to \`assets/css/tufte.css\`, update line 1 to \`/* Based on edwardtufte/tufte-css ${latest} */\`, and run \`npm test\`.
+          EOF
+          )"

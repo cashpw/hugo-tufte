@@ -3,7 +3,6 @@ title: Probably A Book
 subtitle: Best book ever!
 type: book
 layout: all
-draft: true
 ---
 This is a layout showcase for:
 

@@ -240,7 +240,7 @@ No worries if you forgot to give your figure a `label`. Marginnote (either for f
 
 ## Normal Markdown tests
 
-Begin [test file](https://gist.github.com/loikein/27ef6913386b206d1b3c18b8e93c5768)…
+Standard Markdown formatting, lists, code, and tables:
 
 ### Formatting
 

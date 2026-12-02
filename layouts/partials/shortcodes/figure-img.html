@@ -2,11 +2,20 @@
 {{- $alt := .alt -}}
 {{- $link := .link -}}
 {{- $img := false -}}
+{{- $resolvedSrc := $src -}}
 {{- if and $src (not (urls.Parse $src).IsAbs) -}}
   {{- $resPath := strings.TrimPrefix "/" $src -}}
   {{- with resources.Get $resPath -}}
-    {{- if and (eq .ResourceType "image") (ne .MediaType.SubType "svg+xml") -}}
-      {{- $img = . -}}
+    {{- if eq .ResourceType "image" -}}
+      {{- if eq .MediaType.SubType "svg+xml" -}}
+        {{- $resolvedSrc = .RelPermalink -}}
+      {{- else -}}
+        {{- $img = . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- if strings.HasPrefix $src "/" -}}
+      {{- $resolvedSrc = $resPath | relURL -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
@@ -19,6 +28,6 @@
     <img src="{{ $fallback.RelPermalink }}" alt="{{ $alt }}" width="{{ $fallback.Width }}" height="{{ $fallback.Height }}" loading="lazy" decoding="async">
   </picture>
 {{- else -}}
-  <img src="{{ $src }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+  <img src="{{ $resolvedSrc }}" alt="{{ $alt }}" loading="lazy" decoding="async">
 {{- end -}}
 {{- if $link }}</a>{{ end -}}

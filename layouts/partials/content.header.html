@@ -38,7 +38,7 @@
 
   {{- if not .Site.Params.hideTags }}
     {{- range .Params.tags -}}
-    <li><a href="{{ "/tags/" | absURL }}{{ . | urlize }}">{{ . }}</a></li>
+    <li><a href="{{ "tags/" | relURL }}{{ . | urlize }}/">{{ . }}</a></li>
     {{- end }}
   {{- end }}
 </ul>
