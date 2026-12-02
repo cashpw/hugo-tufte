@@ -1,6 +1,22 @@
 @media print {
+  :root,
+  :root[data-theme="dark"] {
+    --bg: #fff;
+    --fg: #000;
+    --fg-muted: #444;
+    --border: #999;
+    --border-strong: #666;
+    --rule: #000;
+    --mark-bg: #eee;
+    --code-bg: #f7f7f7;
+    --code-border: #ccc;
+    color-scheme: light;
+  }
+
   .skip-link,
   .toc,
+  .toc-sidebar,
+  .theme-toggle,
   nav.menu,
   a.heading-anchor,
   input.margin-toggle,
@@ -8,7 +24,8 @@
     display: none !important;
   }
 
-  body {
+  body,
+  body:has(article.has-toc) {
     width: 100%;
     max-width: none;
     margin: 0;
@@ -17,10 +34,19 @@
     color: #000;
   }
 
-  article {
+  article,
+  article.has-toc {
+    display: block;
     padding: 0;
   }
 
+  section > h1,
+  section > h2,
+  section > h3,
+  section > h4,
+  section > h5,
+  section > h6,
+  section > p.subtitle,
   section > p,
   section > footer,
   section > table,

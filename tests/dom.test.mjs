@@ -11,6 +11,7 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, mobile: false },
   { name: 'mobile', width: 390, height: 844, mobile: true },
 ];
+const TABLET = { name: 'tablet', width: 1024, height: 900, mobile: false };
 
 const ROUTES = [
   '/',
@@ -88,44 +89,192 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     });
   }
 
-  it('enforces desktop Tufte layout and computed-style contracts on /posts/kitchen-sink/', async () => {
+  it('enforces desktop Tufte layout, font rendering, sticky TOC, fullwidth centering, wrapping, non-overlap, and bibliography backlinks on /posts/kitchen-sink/', async () => {
     await browser.setViewport(VIEWPORTS[0]);
     const nav = await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
     assert.deepEqual(nav.failedHttp, []);
     assert.deepEqual(nav.consoleErrors, []);
 
-    const checks = await browser.evaluate(`(() => {
-      const sup = document.querySelector('sup');
-      const nestedBqP = document.querySelector('blockquote blockquote p');
-      const bqFigure = document.querySelector('blockquote figure');
-      const cslBody = document.querySelector('.csl-bib-body');
-      const cslEntry = document.querySelector('.csl-entry');
-      const preBlocks = Array.from(document.querySelectorAll('pre[tabindex="0"]')).map((pre) => ({
-        scrollWidth: pre.scrollWidth,
-        clientWidth: pre.clientWidth,
-      }));
-      const footer = document.querySelector('footer.page-footer');
-      const metaItems = Array.from(document.querySelectorAll('ul.content-meta li')).map((li) =>
-        li.getBoundingClientRect().top,
-      );
-      const tableHeader = document.querySelector('section:not(.list-section) table:not(.lntable) th:not(:last-child)');
-      const tableCell = document.querySelector('section:not(.list-section) table:not(.lntable) td:not(:last-child)');
+    const checks = await browser.evaluate(
+      `(async () => {
+        const sup = document.querySelector('sup');
+        const strong = document.querySelector('section.content-body strong');
+        const nestedBqP = document.querySelector('blockquote blockquote p');
+        const bqFigure = document.querySelector('blockquote figure');
+        const cslBody = document.querySelector('.csl-bib-body');
+        const cslEntry = document.querySelector('.csl-entry');
+        const preBlocks = Array.from(document.querySelectorAll('pre[tabindex="0"]')).map((pre) => ({
+          scrollWidth: pre.scrollWidth,
+          clientWidth: pre.clientWidth,
+        }));
+        const footer = document.querySelector('footer.page-footer');
+        const metaItems = Array.from(document.querySelectorAll('ul.content-meta li')).map((li) =>
+          li.getBoundingClientRect().top,
+        );
+        const tableHeader = document.querySelector('section:not(.list-section) table:not(.lntable) th:not(:last-child)');
+        const tableCell = document.querySelector('section:not(.list-section) table:not(.lntable) td:not(:last-child)');
 
-      return {
-        supLineHeight: sup ? getComputedStyle(sup).lineHeight : null,
-        nestedBqWidth: nestedBqP ? nestedBqP.getBoundingClientRect().width : null,
-        bqFigureWidth: bqFigure ? bqFigure.getBoundingClientRect().width : null,
-        cslBodyWidth: cslBody ? cslBody.getBoundingClientRect().width : null,
-        cslEntryTextIndent: cslEntry ? parseFloat(getComputedStyle(cslEntry).textIndent) : null,
-        preBlocks,
-        footerColor: footer ? getComputedStyle(footer).color : null,
-        metaItems,
-        tableHeaderPaddingRight: tableHeader ? parseFloat(getComputedStyle(tableHeader).paddingRight) : null,
-        tableCellPaddingRight: tableCell ? parseFloat(getComputedStyle(tableCell).paddingRight) : null,
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      };
-    })()`);
+        // Font rendering
+        const bodyStyle = getComputedStyle(document.body);
+        const font = {
+          bodyWeight: bodyStyle.fontWeight,
+          strongWeight: strong ? getComputedStyle(strong).fontWeight : null,
+          smoothing: bodyStyle.webkitFontSmoothing || bodyStyle.getPropertyValue('-webkit-font-smoothing'),
+        };
+
+        // Sticky TOC + scroll-spy
+        const tocSidebar = document.querySelector('aside.toc-sidebar');
+        const tocDesktop = document.querySelector('.toc-desktop');
+        const tocMobile = document.querySelector('.toc-mobile');
+        const contentHeader = document.querySelector('section.content-header');
+        const contentBody = document.querySelector('section.content-body');
+        const tocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
+        const headerRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
+        const bodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
+
+        const initialActive = document.querySelector('.toc-desktop a.is-active');
+        const initialActiveHref = initialActive ? initialActive.getAttribute('href') : null;
+        const initialActiveCurrent = initialActive ? initialActive.getAttribute('aria-current') : null;
+
+        const targetHeading = document.getElementById('code-blocks');
+        if (targetHeading) {
+          const targetTop = targetHeading.getBoundingClientRect().top + window.scrollY - 20;
+          window.scrollTo(0, targetTop);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+        }
+        const scrolledActive = document.querySelector('.toc-desktop a.is-active');
+        const scrolledActiveHref = scrolledActive ? scrolledActive.getAttribute('href') : null;
+        const scrolledActiveCurrent = scrolledActive ? scrolledActive.getAttribute('aria-current') : null;
+
+        window.scrollTo(0, 0);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const freshTocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
+        const freshBodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
+        const freshHeaderRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
+
+        // Centered .fullwidth figures
+        const fullwidthFigures = Array.from(document.querySelectorAll('section.content-body figure.fullwidth')).map((fig) => {
+          const r = fig.getBoundingClientRect();
+          const leftGap = r.left - freshBodyRect.left;
+          const rightGap = freshBodyRect.right - r.right;
+          return {
+            leftGap,
+            rightGap,
+            gapDiff: Math.abs(leftGap - rightGap),
+            overlapsToc: freshTocRect ? r.left < freshTocRect.right : false,
+          };
+        });
+
+        // Heading & table 55% measure constraint
+        const headerMaxRight = freshHeaderRect.left + freshHeaderRect.width * 0.55 + 2;
+        const bodyMaxRight = freshBodyRect.left + freshBodyRect.width * 0.55 + 2;
+        const titleEl = document.querySelector('h1.content-title');
+        const headingOverruns = [];
+        if (titleEl && titleEl.getBoundingClientRect().right > headerMaxRight) {
+          headingOverruns.push({ tag: 'h1.content-title', right: titleEl.getBoundingClientRect().right, max: headerMaxRight });
+        }
+        for (const h of document.querySelectorAll('section.content-body > h2, section.content-body > h3')) {
+          const r = h.getBoundingClientRect();
+          if (r.right > bodyMaxRight) {
+            headingOverruns.push({ tag: h.tagName.toLowerCase(), text: h.textContent.trim().slice(0, 40), right: r.right, max: bodyMaxRight });
+          }
+        }
+        for (const tbl of document.querySelectorAll('section.content-body > table:not(.lntable):not(.fullwidth)')) {
+          const r = tbl.getBoundingClientRect();
+          if (r.right > bodyMaxRight) {
+            headingOverruns.push({ tag: 'table', right: r.right, max: bodyMaxRight });
+          }
+        }
+
+        // Center-column vs right-margin sidenote/marginnote non-overlap check
+        const notes = Array.from(document.querySelectorAll('section.content-body .sidenote, section.content-body .marginnote'))
+          .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.width > 0 && rect.height > 0);
+
+        const centerCandidates = Array.from(
+          document.querySelectorAll(
+            'section.content-body > p, section.content-body > ul li, section.content-body > ol li, section.content-body > blockquote, section.content-body > h2, section.content-body > h3, section.content-body > table:not(.lntable):not(.fullwidth), section.content-body a, section.content-body :not(pre) > code',
+          ),
+        ).filter(
+          (el) =>
+            !el.closest('.sidenote, .marginnote, .fullwidth, .row') &&
+            !el.classList.contains('heading-anchor'),
+        );
+
+        const overlaps = [];
+        for (const el of centerCandidates) {
+          const isInline = el.tagName === 'A' || el.tagName === 'CODE';
+          const rects = isInline ? Array.from(el.getClientRects()) : [el.getBoundingClientRect()];
+          for (const cr of rects) {
+            if (cr.width <= 0 || cr.height <= 0) continue;
+            for (const { el: noteEl, rect: nr } of notes) {
+              const vOverlap = cr.top < nr.bottom - 1 && cr.bottom > nr.top + 1;
+              const hOverlap = cr.right > nr.left + 1 && cr.left < nr.right - 1;
+              if (vOverlap && hOverlap) {
+                overlaps.push({
+                  center: el.tagName.toLowerCase(),
+                  centerText: el.textContent.trim().slice(0, 40),
+                  centerRight: Math.round(cr.right),
+                  noteLeft: Math.round(nr.left),
+                  noteText: noteEl.textContent.trim().slice(0, 40),
+                });
+              }
+            }
+          }
+        }
+
+        // CSL bibliography backlinks
+        const bibEntries = Array.from(document.querySelectorAll('.csl-bib-body .csl-entry')).map((entry) => {
+          const backrefs = Array.from(entry.querySelectorAll('a.bib-backref')).map((a) => {
+            const href = a.getAttribute('href') || '';
+            const target = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
+            return {
+              href,
+              text: a.textContent,
+              targetExists: Boolean(target),
+              targetHasCiteRefClass: Boolean(target && target.classList.contains('cite-ref')),
+            };
+          });
+          return { backrefs };
+        });
+
+        return {
+          supLineHeight: sup ? getComputedStyle(sup).lineHeight : null,
+          nestedBqWidth: nestedBqP ? nestedBqP.getBoundingClientRect().width : null,
+          bqFigureWidth: bqFigure ? bqFigure.getBoundingClientRect().width : null,
+          cslBodyWidth: cslBody ? cslBody.getBoundingClientRect().width : null,
+          cslEntryTextIndent: cslEntry ? parseFloat(getComputedStyle(cslEntry).textIndent) : null,
+          preBlocks,
+          footerColor: footer ? getComputedStyle(footer).color : null,
+          metaItems,
+          tableHeaderPaddingRight: tableHeader ? parseFloat(getComputedStyle(tableHeader).paddingRight) : null,
+          tableCellPaddingRight: tableCell ? parseFloat(getComputedStyle(tableCell).paddingRight) : null,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          font,
+          toc: {
+            position: tocSidebar ? getComputedStyle(tocSidebar).position : null,
+            tocRight: tocRect ? tocRect.right : null,
+            bodyLeft: bodyRect ? bodyRect.left : null,
+            desktopDisplay: tocDesktop ? getComputedStyle(tocDesktop).display : null,
+            desktopWidth: tocDesktop ? tocDesktop.getBoundingClientRect().width : 0,
+            desktopHeight: tocDesktop ? tocDesktop.getBoundingClientRect().height : 0,
+            mobileDisplay: tocMobile ? getComputedStyle(tocMobile).display : null,
+            initialActiveHref,
+            initialActiveCurrent,
+            scrolledActiveHref,
+            scrolledActiveCurrent,
+          },
+          fullwidthFigures,
+          headingOverruns,
+          overlaps,
+          bibEntries,
+          noteCount: notes.length,
+        };
+      })()`,
+      { awaitPromise: true },
+    );
 
     assert.equal(checks.supLineHeight, '0px', 'Expected sup { line-height: 0; } from tufte-css v1.9.0 #175');
     assert.ok(
@@ -166,6 +315,85 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       checks.tableHeaderPaddingRight >= 15 && checks.tableCellPaddingRight >= 15,
       `Expected non-last content table cells to have horizontal padding >= 15px, got th=${checks.tableHeaderPaddingRight}px td=${checks.tableCellPaddingRight}px`,
     );
+
+    // Font rendering
+    assert.equal(checks.font.bodyWeight, '400', 'Expected body computed fontWeight === 400');
+    assert.equal(checks.font.strongWeight, '700', 'Expected strong computed fontWeight === 700');
+    assert.equal(
+      checks.font.smoothing,
+      'antialiased',
+      `Expected -webkit-font-smoothing: antialiased, got ${checks.font.smoothing}`,
+    );
+
+    // Sticky TOC + scroll-spy
+    assert.equal(checks.toc.position, 'sticky', 'Expected aside.toc-sidebar position: sticky');
+    assert.ok(
+      checks.toc.tocRight !== null && checks.toc.bodyLeft !== null && checks.toc.tocRight < checks.toc.bodyLeft,
+      `Expected .toc-sidebar strictly left of .content-body (tocRight=${checks.toc.tocRight}, bodyLeft=${checks.toc.bodyLeft})`,
+    );
+    assert.notEqual(checks.toc.desktopDisplay, 'none', 'Expected .toc-desktop visible at 1280px');
+    assert.ok(checks.toc.desktopWidth > 0 && checks.toc.desktopHeight > 0, 'Expected non-zero .toc-desktop box');
+    assert.equal(checks.toc.mobileDisplay, 'none', 'Expected .toc-mobile hidden at 1280px');
+    assert.equal(checks.toc.initialActiveCurrent, 'true', 'Expected initial active TOC link aria-current="true"');
+    assert.equal(checks.toc.scrolledActiveCurrent, 'true', 'Expected scrolled active TOC link aria-current="true"');
+    assert.notEqual(
+      checks.toc.scrolledActiveHref,
+      checks.toc.initialActiveHref,
+      `Expected scrolling down to update active TOC link (initial=${checks.toc.initialActiveHref}, scrolled=${checks.toc.scrolledActiveHref})`,
+    );
+    assert.equal(
+      checks.toc.scrolledActiveHref,
+      '#code-blocks',
+      `Expected active TOC link after scrolling to #code-blocks, got ${checks.toc.scrolledActiveHref}`,
+    );
+
+    // Centered .fullwidth figures
+    assert.equal(
+      checks.fullwidthFigures.length,
+      2,
+      `Expected 2 figure.fullwidth elements, found ${checks.fullwidthFigures.length}`,
+    );
+    for (const [idx, fig] of checks.fullwidthFigures.entries()) {
+      assert.ok(
+        fig.gapDiff <= 2,
+        `Expected figure.fullwidth #${idx + 1} centered inside content-body (leftGap=${fig.leftGap}, rightGap=${fig.rightGap})`,
+      );
+      assert.equal(fig.overlapsToc, false, `Expected figure.fullwidth #${idx + 1} not to overlap .toc-sidebar`);
+    }
+
+    // Wrapping & non-overlap
+    assert.deepEqual(
+      checks.headingOverruns,
+      [],
+      `Headings/tables exceeded 55% prose right edge: ${JSON.stringify(checks.headingOverruns)}`,
+    );
+    assert.ok(checks.noteCount >= 6, `Expected >= 6 visible sidenotes/marginnotes on desktop, found ${checks.noteCount}`);
+    assert.deepEqual(
+      checks.overlaps,
+      [],
+      `Center-column elements overlapped right-margin sidenotes/marginnotes: ${JSON.stringify(checks.overlaps)}`,
+    );
+
+    // CSL bibliography backlinks
+    assert.equal(checks.bibEntries.length, 2, 'Expected 2 .csl-entry items');
+    assert.equal(
+      checks.bibEntries[0].backrefs.length,
+      2,
+      `Expected .csl-entry #1 to have 2 multi-backlinks, got ${JSON.stringify(checks.bibEntries[0])}`,
+    );
+    for (const ref of checks.bibEntries[0].backrefs) {
+      assert.match(ref.href, /^#cite-ref-/, `Expected backref href to start with #cite-ref-, got ${ref.href}`);
+      assert.equal(ref.targetExists, true, `Expected backref target ${ref.href} to exist in DOM`);
+      assert.equal(ref.targetHasCiteRefClass, true, `Expected backref target ${ref.href} to have .cite-ref class`);
+    }
+    assert.equal(
+      checks.bibEntries[1].backrefs.length,
+      1,
+      `Expected .csl-entry #2 to have 1 backlink, got ${JSON.stringify(checks.bibEntries[1])}`,
+    );
+    assert.match(checks.bibEntries[1].backrefs[0].href, /^#cite-ref-/);
+    assert.equal(checks.bibEntries[1].backrefs[0].targetExists, true);
+    assert.equal(checks.bibEntries[1].backrefs[0].targetHasCiteRefClass, true);
   });
 
   it('toggles mobile TOC and sidenote interactively without overflow on /posts/kitchen-sink/', async () => {
@@ -176,13 +404,16 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
 
     const interaction = await browser.evaluate(
       `(async () => {
-        const toc = document.querySelector('details.toc');
+        const tocDesktop = document.querySelector('.toc-desktop');
+        const toc = document.querySelector('details.toc.toc-mobile');
         const summary = toc?.querySelector('summary');
         const label = document.querySelector('label.sidenote-number');
         const input = label?.nextElementSibling;
         const sidenote = input?.nextElementSibling;
 
         const before = {
+          tocDesktopDisplay: tocDesktop ? getComputedStyle(tocDesktop).display : null,
+          tocMobileDisplay: toc ? getComputedStyle(toc).display : null,
           tocOpen: toc?.open ?? null,
           inputChecked: input?.checked ?? null,
           sidenoteDisplay: sidenote ? getComputedStyle(sidenote).display : null,
@@ -206,6 +437,8 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       { awaitPromise: true },
     );
 
+    assert.equal(interaction.before.tocDesktopDisplay, 'none', 'Expected .toc-desktop hidden on mobile');
+    assert.notEqual(interaction.before.tocMobileDisplay, 'none', 'Expected .toc-mobile visible on mobile');
     assert.equal(interaction.before.tocOpen, false, 'Expected TOC <details> closed initially');
     assert.equal(interaction.before.inputChecked, false, 'Expected sidenote checkbox unchecked initially');
     assert.equal(interaction.before.sidenoteDisplay, 'none', 'Expected mobile sidenote hidden initially');
@@ -221,5 +454,136 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       interaction.after.scrollWidth <= 390 && interaction.after.scrollWidth <= interaction.after.innerWidth,
       `Expected zero overflow after mobile toggles, scrollWidth=${interaction.after.scrollWidth}`,
     );
+  });
+
+  it('uses collapsible TOC on tablet (1024x900) with .toc-desktop hidden', async () => {
+    await browser.setViewport(TABLET);
+    const nav = await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
+    assert.deepEqual(nav.failedHttp, []);
+    assert.deepEqual(nav.consoleErrors, []);
+
+    const tablet = await browser.evaluate(
+      `(async () => {
+        const tocDesktop = document.querySelector('.toc-desktop');
+        const tocMobile = document.querySelector('details.toc.toc-mobile');
+        const summary = tocMobile?.querySelector('summary');
+        const before = {
+          tocDesktopDisplay: tocDesktop ? getComputedStyle(tocDesktop).display : null,
+          tocMobileDisplay: tocMobile ? getComputedStyle(tocMobile).display : null,
+          tocOpen: tocMobile?.open ?? null,
+        };
+        summary.click();
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return {
+          before,
+          afterOpen: tocMobile?.open ?? null,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      })()`,
+      { awaitPromise: true },
+    );
+
+    assert.equal(tablet.before.tocDesktopDisplay, 'none', 'Expected .toc-desktop hidden at 1024px');
+    assert.notEqual(tablet.before.tocMobileDisplay, 'none', 'Expected .toc-mobile visible at 1024px');
+    assert.equal(tablet.before.tocOpen, false, 'Expected tablet TOC closed initially');
+    assert.equal(tablet.afterOpen, true, 'Expected tablet TOC to open on summary click');
+    assert.ok(
+      tablet.scrollWidth <= 1024 && tablet.scrollWidth <= tablet.innerWidth,
+      `Expected zero overflow on tablet, scrollWidth=${tablet.scrollWidth}`,
+    );
+  });
+
+  it('toggles dark mode, persists across reload, and follows prefers-color-scheme: dark', async () => {
+    await browser.setViewport(VIEWPORTS[0]);
+    try {
+      await browser.setEmulatedMedia({ features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+      await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
+      await browser.evaluate(`localStorage.removeItem('theme')`);
+      await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
+
+      const initial = await browser.evaluate(`(() => ({
+        theme: document.documentElement.dataset.theme,
+        bg: getComputedStyle(document.body).backgroundColor,
+        fg: getComputedStyle(document.body).color,
+        stored: localStorage.getItem('theme'),
+      }))()`);
+      assert.equal(initial.theme, 'light');
+      assert.equal(initial.bg, 'rgb(255, 255, 248)');
+      assert.equal(initial.fg, 'rgb(17, 17, 17)');
+      assert.equal(initial.stored, null);
+
+      const afterDark = await browser.evaluate(
+        `(async () => {
+          document.querySelector('.theme-toggle').click();
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return {
+            theme: document.documentElement.dataset.theme,
+            bg: getComputedStyle(document.body).backgroundColor,
+            fg: getComputedStyle(document.body).color,
+            stored: localStorage.getItem('theme'),
+            meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+            pressed: document.querySelector('.theme-toggle')?.getAttribute('aria-pressed'),
+          };
+        })()`,
+        { awaitPromise: true },
+      );
+      assert.equal(afterDark.theme, 'dark');
+      assert.equal(afterDark.bg, 'rgb(21, 21, 21)');
+      assert.equal(afterDark.fg, 'rgb(221, 221, 221)');
+      assert.equal(afterDark.stored, 'dark');
+      assert.equal(afterDark.meta, '#151515');
+      assert.equal(afterDark.pressed, 'true');
+
+      // Reload persists dark mode
+      await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
+      const afterReload = await browser.evaluate(`(() => ({
+        theme: document.documentElement.dataset.theme,
+        bg: getComputedStyle(document.body).backgroundColor,
+        fg: getComputedStyle(document.body).color,
+        stored: localStorage.getItem('theme'),
+      }))()`);
+      assert.equal(afterReload.theme, 'dark');
+      assert.equal(afterReload.bg, 'rgb(21, 21, 21)');
+      assert.equal(afterReload.fg, 'rgb(221, 221, 221)');
+      assert.equal(afterReload.stored, 'dark');
+
+      // Click again returns to light mode
+      const afterLight = await browser.evaluate(
+        `(async () => {
+          document.querySelector('.theme-toggle').click();
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return {
+            theme: document.documentElement.dataset.theme,
+            bg: getComputedStyle(document.body).backgroundColor,
+            fg: getComputedStyle(document.body).color,
+            stored: localStorage.getItem('theme'),
+          };
+        })()`,
+        { awaitPromise: true },
+      );
+      assert.equal(afterLight.theme, 'light');
+      assert.equal(afterLight.bg, 'rgb(255, 255, 248)');
+      assert.equal(afterLight.fg, 'rgb(17, 17, 17)');
+      assert.equal(afterLight.stored, 'light');
+
+      // Emulated prefers-color-scheme: dark activates cleanly with empty localStorage
+      await browser.evaluate(`localStorage.removeItem('theme')`);
+      await browser.setEmulatedMedia({ features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+      await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
+      const emulatedDark = await browser.evaluate(`(() => ({
+        theme: document.documentElement.dataset.theme,
+        bg: getComputedStyle(document.body).backgroundColor,
+        fg: getComputedStyle(document.body).color,
+        stored: localStorage.getItem('theme'),
+      }))()`);
+      assert.equal(emulatedDark.theme, 'dark');
+      assert.equal(emulatedDark.bg, 'rgb(21, 21, 21)');
+      assert.equal(emulatedDark.fg, 'rgb(221, 221, 221)');
+      assert.equal(emulatedDark.stored, null);
+    } finally {
+      await browser.evaluate(`localStorage.removeItem('theme')`).catch(() => {});
+      await browser.setEmulatedMedia({ features: [] }).catch(() => {});
+    }
   });
 });

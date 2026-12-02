@@ -1,0 +1,20 @@
+{{- $hasToc := false -}}
+{{- if and .Page.Fragments.Headings (or .Params.toc (and .Site.Params.toc (ne .Params.toc false))) -}}
+  {{- $tocHTML := string .TableOfContents -}}
+  {{- if strings.Contains $tocHTML "<li" -}}
+    {{- $ignored := .Site.Params.tocIgnoreHeadings | default slice -}}
+    {{- if isset .Params "tocignoreheadings" -}}
+      {{- $ignored = .Params.tocIgnoreHeadings | default slice -}}
+    {{- end -}}
+    {{- if eq (len $ignored) 0 -}}
+      {{- $hasToc = true -}}
+    {{- else -}}
+      {{- range .Fragments.HeadingsMap -}}
+        {{- if and (strings.Contains $tocHTML (printf `href="#%s"` .ID)) (not (in $ignored .Title)) (not (in $ignored (.Title | plainify))) -}}
+          {{- $hasToc = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $hasToc -}}

@@ -64,10 +64,11 @@ params:
   # KaTeXCDN: "//cdn.jsdelivr.net/npm"
 
   # Visual options.
-  codeBlocksDark: false       # Dark syntax theme for fenced code blocks.
+  codeBlocksDark: false       # Force dark Dracula syntax theme even in light mode.
   sansSubtitle: false         # Render h2/h3 headings in upright sans-serif.
   marginNoteInd: "⊕"          # Mobile / multi-column toggle indicator for margin notes.
-  toc: false                  # Show collapsible table of contents on all single pages.
+  toc: false                  # Show table of contents on all single pages (sticky sidebar >= 1200px, collapsible < 1200px).
+  # tocIgnoreHeadings: ["Bibliography", "Backlinks"]  # Exclude headings when deciding whether a page has TOC content.
 
   # Metadata visibility.
   hideAuthor: false
@@ -103,16 +104,23 @@ params:
 - `tags` / `categories` (string lists): Taxonomy links; hide tags in page headers with `params.hideTags: true`.
 - `description` (string): Overrides the auto-generated meta description (which strips sidenotes and heading anchors).
 - `math` (boolean): Set `math: true` to load KaTeX on a page, or `math: false` to suppress KaTeX when `params.math: true` is set site-wide.
-- `toc` (boolean): Show the collapsible `<details class="toc">` table of contents when headings exist.
+- `toc` (boolean): Show the table of contents when non-ignored headings exist (sticky left sidebar at `>= 1200px` with scroll-spy, collapsible `<details class="toc">` below `1200px`). Set `toc: false` to opt out when `params.toc: true` is enabled site-wide.
+- `tocIgnoreHeadings` (string list): Per-page override for `params.tocIgnoreHeadings`.
 - `hideDate` (boolean): Omit published and updated dates from the page metadata bar.
 - `hideReadTime` (boolean): Omit the reading-time estimate from the page metadata bar.
 - `type` / `layout` (strings): Set `type: book` with `layout: all`, `volumes`, or `chapters` to use the templates in [layouts/book/](https://github.com/cashpw/hugo-tufte/tree/main/layouts/book).
 
 ## Features
 
-### Plain CSS and offline-hermetic assets
+### Plain CSS, dark mode, and offline-hermetic assets
 
-`layouts/partials/header_includes.html` concatenates plain CSS from `assets/css/` (including vendored `modern-normalize` v1.1.0, `tufte.css` v1.9.0, component styles, conditional syntax styles, and `print.css`), minifies the bundle, and attaches a SHA-256 Subresource Integrity (`integrity`) hash. ET-Book loads from self-hosted WOFF2 files in `static/css/et-book/`.
+`layouts/partials/header_includes.html` concatenates plain CSS from `assets/css/` (including vendored `modern-normalize` v1.1.0, `tufte.css` v1.9.0, component styles, adaptive syntax styles, and `print.css`), minifies the bundle, and attaches a SHA-256 Subresource Integrity (`integrity`) hash alongside deferred `assets/js/tufte.js` (also minified and SHA-256 SRI-fingerprinted). ET-Book loads from self-hosted WOFF2 files in `static/css/et-book/` with explicit `400`/`700` weights and antialiased font smoothing for consistent rendering across macOS and Linux browsers.
+
+Dark mode follows `prefers-color-scheme: dark` automatically and includes a minimal header toggle (`.theme-toggle`) persisted in `localStorage` with an inline `<head>` script to prevent flash of unstyled content. When `codeBlocksDark: false` and `markup.highlight.noClasses: false`, Chroma syntax tokens adapt between GitHub Light and Dracula Dark automatically. Print styles force a light theme and hide navigation, theme controls, and the TOC sidebar.
+
+### Sticky table of contents and layout
+
+Single pages with `toc: true` (or site-wide `params.toc: true`) and at least one heading outside `params.tocIgnoreHeadings` render a sticky left-sidebar table of contents with scroll-spy at viewports `>= 1200px`, collapsing to an inline `<details class="toc">` drawer below `1200px`. Titles, headings, inline links, inline code, and standard content tables stay constrained to the 55% prose column so center-column content never overlaps right-margin sidenotes, while `.fullwidth` figures, tables, containers, and code blocks center cleanly inside the content area.
 
 ### Math via KaTeX
 
@@ -124,7 +132,7 @@ See [exampleSite/content/posts/kitchen-sink.md](https://github.com/cashpw/hugo-t
 
 - Raster images placed under `assets/` render through Hugo Pipes as `<picture>` elements with a WebP source, a resized fallback (max width 1800 px), explicit `width`/`height`, and `loading="lazy"`.
 - Static images and SVGs under `static/` resolve cleanly with `relURL` on both root and subpath deployments.
-- Raw CSL bibliography HTML (`.csl-bib-body` / `.csl-entry`, as produced by Org 10 / `citeproc-el`) receives hanging-indent typography and `overflow-wrap: anywhere` for long URLs. Enable `markup.goldmark.renderer.unsafe: true` when embedding raw HTML.
+- Raw CSL bibliography HTML (`.csl-bib-body` / `.csl-entry`, as produced by Org 10 / `citeproc-el`) receives hanging-indent typography, `overflow-wrap: anywhere` for long URLs, `:target` highlight feedback, and automatic footnote-style link-backs (`↩` for a single citation, `↩ 1 2` for repeated citations) via `assets/js/tufte.js`. Enable `markup.goldmark.renderer.unsafe: true` when embedding raw HTML.
 
 ## Shortcodes
 

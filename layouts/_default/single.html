@@ -5,11 +5,14 @@
 */}}
 
 {{ define "main" }}
-<article>
+{{- $hasToc := partial "has-toc.html" . -}}
+<article{{ if $hasToc }} class="has-toc"{{ end }}>
   {{ partial "brand.html" . }}
   {{ partial "content.header.html" . }}
+  {{- if $hasToc }}
   {{ partial "toc.html" . }}
-  <section>{{ .Content }}</section>
-  {{- with partial "footer.html" . }}<section>{{ . }}</section>{{ end }}
+  {{- end }}
+  <section class="content-body">{{ .Content }}</section>
+  {{- with partial "footer.html" . }}<section class="content-footer">{{ . }}</section>{{ end }}
 </article>
 {{ end }}

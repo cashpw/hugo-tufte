@@ -21,3 +21,5 @@
 {{- $cssFiles = $cssFiles | append (resources.Get "css/print.css") -}}
 {{- $htstyle := $cssFiles | resources.Concat "css/hugo-tufte.css" | resources.Minify | resources.Fingerprint "sha256" -}}
 <link rel="stylesheet" href="{{ $htstyle.RelPermalink }}" integrity="{{ $htstyle.Data.Integrity }}">
+{{- $htjs := resources.Get "js/tufte.js" | resources.Minify | resources.Fingerprint "sha256" -}}
+<script defer src="{{ $htjs.RelPermalink }}" integrity="{{ $htjs.Data.Integrity }}"></script>

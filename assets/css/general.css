@@ -7,11 +7,6 @@
 /* ------------------------------------------------------------------------ */
 /* Generic content, such as the index list pages */
 /* ------------------------------------------------------------------------ */
-:root * {
-  text-align: left;
-  text-rendering: optimizeLegibility;
-}
-
 :focus {
   outline: medium auto currentColor;
   outline: medium auto invert;
@@ -19,11 +14,12 @@
 }
 
 ::selection {
-  color: #fffff8;
-  background-color: #404040;
+  color: var(--selection-fg);
+  background-color: var(--selection-bg);
 }
 
 body {
+  text-align: left;
   width: 90%;
   max-width: 1350px;
 }
@@ -79,9 +75,9 @@ body {
   overflow: visible;
   clip-path: none;
   white-space: normal;
-  background: #fffff8;
-  color: #111;
-  border: 2px solid #111;
+  background: var(--bg);
+  color: var(--fg);
+  border: 2px solid var(--fg);
   font-size: 1rem;
   text-decoration: none;
 }
@@ -102,6 +98,47 @@ a.heading-anchor {
   white-space: nowrap;
   border: 0;
   text-decoration: none;
+}
+
+section > h1,
+section > h2,
+section > h3,
+section > h4,
+section > h5,
+section > h6,
+section > p.subtitle {
+  max-width: 55%;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+}
+
+section > p,
+section > ul,
+section > ol,
+section > dl,
+section > blockquote,
+.footnotes ol,
+.sidenote,
+.marginnote {
+  overflow-wrap: break-word;
+}
+
+section a,
+section :not(pre) > code,
+.csl-bib-body {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  section > h1,
+  section > h2,
+  section > h3,
+  section > h4,
+  section > h5,
+  section > h6,
+  section > p.subtitle {
+    max-width: 100%;
+  }
 }
 
 h2 {
@@ -134,23 +171,24 @@ hr {
   width: 75%;
   max-width: 45rem;
   border-style: solid none none none;
-  border-color: #111;
+  border-color: var(--rule);
 }
 
 kbd {
-  border: 1px #111 solid;
+  border: 1px var(--rule) solid;
   border-radius: 5px;
   padding-right: 2px;
   padding-left: 2px;
 }
 
 mark {
-  background: #f0d9bb;
+  background: var(--mark-bg);
+  color: var(--fg);
 }
 
 blockquote {
   padding: 1rem 0 1rem 2rem;
-  border-left: 1px solid #999;
+  border-left: 1px solid var(--border-strong);
   margin-left: 0;
   position: relative;
 }
@@ -243,8 +281,27 @@ section:not(.list-section) table:not(.lntable) {
   max-width: 100%;
 }
 
+section:not(.list-section) > table:not(.lntable):not(.fullwidth) {
+  max-width: 55%;
+}
+
+table.fullwidth {
+  width: 90%;
+  max-width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (max-width: 760px) {
+  section:not(.list-section) > table:not(.lntable):not(.fullwidth),
+  table.fullwidth {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
 table:not(.lntable) thead {
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid var(--rule);
 }
 
 table:not(.lntable) tr th,
@@ -335,7 +392,7 @@ mjx-container[jax="CHTML"][display="true"],
 
   label.margin-toggle {
     display: inline-block;
-    border: 1px solid #111;
+    border: 1px solid var(--rule);
     padding: 0 0.5ch;
     margin: 0 0.5ch;
     text-align: center;
@@ -491,4 +548,26 @@ section > div.csl-bib-body,
 
 .csl-entry + .csl-entry {
   margin-top: 0.75rem;
+}
+
+.csl-entry:target,
+.csl-entry:has(> a:target),
+.cite-ref:target {
+  background-color: var(--mark-bg);
+  border-radius: 0.2em;
+  padding: 0.1em 0.25em;
+}
+
+.bib-backrefs {
+  white-space: nowrap;
+}
+
+.bib-backref {
+  text-decoration: none;
+  font-size: 0.9em;
+}
+
+.bib-backref:hover,
+.bib-backref:focus-visible {
+  text-decoration: underline;
 }

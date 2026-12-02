@@ -14,7 +14,7 @@ math: true
 Graphical excellence is that which gives to the viewer the greatest number of ideas in the shortest time with the least ink in the smallest space.
 {{< /epigraph >}}
 
-{{< newthought >}}Self-contained verification pages{{< /newthought >}}{{< sidenote >}}Numbered sidenotes sit beside their reference on desktop and collapse on mobile.{{< /sidenote >}} keep typography, layout, and accessibility regressions visible using local assets, pinned timestamps, and zero external image hosts.
+{{< newthought >}}Self-contained verification pages{{< /newthought >}}{{< sidenote >}}Numbered sidenotes sit beside their reference on desktop and collapse on mobile.{{< /sidenote >}} keep typography, layout, and accessibility regressions visible using local assets, pinned timestamps, and zero external image hosts (<a href="#citeproc_bib_item_1">Tufte 2001</a>).
 
 ## Typography and `inline` elements
 
@@ -42,6 +42,10 @@ Term (`dl` / `dt`)
 Numbered sidenotes continue sequentially down the page and preserve zero stray whitespace before punctuation{{< sidenote >}}Second sidenote verifying counter value `2` and zero stray whitespace before the trailing period.{{< /sidenote >}}. Another sidenote confirms inline Markdown links such as [Tufte CSS](https://github.com/edwardtufte/tufte-css){{< sidenote >}}Third sidenote verifying counter value `3` and `inline code` inside marginalia.{{< /sidenote >}}.
 
 Unnumbered margin notes omit counters on desktop and display their toggle symbol on narrow viewports{{< marginnote >}}Default margin note using `params.marginNoteInd` (`⊕`).{{< /marginnote >}}. Individual notes can also override the mobile indicator explicitly{{< marginnote ind="⊕" >}}Explicit `ind="⊕"` margin note matching the theme default symbol.{{< /marginnote >}} or choose a distinct glyph{{< marginnote ind="§" >}}Custom `ind="§"` margin note demonstrating per-note indicator overrides.{{< /marginnote >}}.
+
+### Wrapping long prose, inline URLs, and citations beside marginalia
+
+Unbroken links such as [https://example.org/typography/tufte-layout/unbroken-path-for-center-column-wrapping-verification-0123456789abcdef](https://example.org/typography/tufte-layout/unbroken-path-for-center-column-wrapping-verification-0123456789abcdef) and long inline code spans such as `tufte_center_column_overflow_guard_must_wrap_cleanly_before_right_margin` stay strictly inside the 55% measure alongside sidenotes{{< sidenote >}}Fourth sidenote verifying that long URLs, inline code, and headings never collide with right-margin notes.{{< /sidenote >}}, preserving readable marginalia as described in the original principles (<a href="#citeproc_bib_item_1">Tufte 2001</a>; <a href="#citeproc_bib_item_2">Liepmann &amp; Tufte 2026</a>).
 
 ## Blockquotes and nested `quote` layouts
 
@@ -184,8 +188,8 @@ Right column stacking neatly beneath the left column on mobile viewports.
 ## Bibliography
 
 <div class="csl-bib-body">
-  <div class="csl-entry">Tufte, Edward R. 2001. <i>The Visual Display of Quantitative Information</i>. 2nd ed. Cheshire, CT: Graphics Press.</div>
-  <div class="csl-entry">Liepmann, Dave, and Edward R. Tufte. 2026. “Tufte CSS v1.9.0.” Reference archive: <a href="https://example.org/publications/2026/typography-and-information-design/very-long-unbroken-identifier-path-for-overflow-wrap-verification-0123456789abcdef">https://example.org/publications/2026/typography-and-information-design/very-long-unbroken-identifier-path-for-overflow-wrap-verification-0123456789abcdef</a>.</div>
+  <div class="csl-entry"><a id="citeproc_bib_item_1"></a>Tufte, Edward R. 2001. <i>The Visual Display of Quantitative Information</i>. 2nd ed. Cheshire, CT: Graphics Press.</div>
+  <div class="csl-entry"><a id="citeproc_bib_item_2"></a>Liepmann, Dave, and Edward R. Tufte. 2026. “Tufte CSS v1.9.0.” Reference archive: <a href="https://example.org/publications/2026/typography-and-information-design/very-long-unbroken-identifier-path-for-overflow-wrap-verification-0123456789abcdef">https://example.org/publications/2026/typography-and-information-design/very-long-unbroken-identifier-path-for-overflow-wrap-verification-0123456789abcdef</a>.</div>
 </div>
 
 [^1]: First Markdown footnote verifying `.footnotes` styling and backref alignment.

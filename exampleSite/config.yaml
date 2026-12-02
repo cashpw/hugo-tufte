@@ -58,6 +58,9 @@ params:
   # Use upright sans-serif font for h2 and h3 headings
   sansSubtitle: false
 
+  # Optional headings excluded when deciding whether a page has TOC content
+  # tocIgnoreHeadings: ["Bibliography", "Backlinks"]
+
   # Optional social links displayed in the footer
   github: "cashpw"
   # gitlab: "example"

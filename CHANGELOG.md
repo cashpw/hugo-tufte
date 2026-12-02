@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Dark mode via semantic CSS custom properties, system `prefers-color-scheme: dark` support, zero-FOUC `<head>` initialization, a minimal header toggle (`.theme-toggle`) persisted to `localStorage`, adaptive GitHub Light / Dracula Dark Chroma syntax tokens, and forced-light `@media print` overrides.
+- Sticky left-sidebar Table of Contents at viewports `>= 1200px` with scroll-spy (`IntersectionObserver` + scroll fallback) that collapses to `<details class="toc">` below `1200px`.
+- Configurable `params.tocIgnoreHeadings` (site and page level, default `[]`) in `layouts/partials/has-toc.html` to omit headings such as `Bibliography` or `Backlinks` when deciding whether to render a TOC.
+- Deferred, minified, SHA-256 SRI-fingerprinted `assets/js/tufte.js` adding automatic footnote-style link-backs (`↩` / `↩ 1 2`) and `:target` highlighting for CSL bibliographies (`.csl-bib-body` / `.csl-entry`).
+- Dark-mode visual regression goldens (`home-dark__desktop`, `kitchen-sink-dark__desktop`, `kitchen-sink-dark__mobile`) and DOM assertions for sticky TOC, full-width centering, center-column non-overlap, font weights/smoothing, dark mode persistence, and bibliography backlinks.
+
+### Changed
+- Centered `.fullwidth` elements (`figure.fullwidth` with centered captions on desktop, `div.fullwidth`, `table.fullwidth`, `pre.fullwidth`) cleanly within the content column.
+- Constrained post titles, subtitles, headings, and non-fullwidth content tables to the 55% desktop prose column with `overflow-wrap` guards on prose, links, and inline code so center-column content never overlaps right-margin sidenotes.
+
+### Fixed
+- Fixed macOS Chrome ET-Book font rendering by setting explicit `font-weight: 400` on `body`, `font-weight: 700` on `b, strong`, antialiased font smoothing, and removing global `:root * { text-align: left; text-rendering: optimizeLegibility; }`.
+- Removed stray viewport-edge `>` prefix from `.highlight > .chroma .hl::before` on highlighted code lines.
+
 ## [1.0.0] - 2026-12-02
 
 Standalone fourth-generation fork at [cashpw/hugo-tufte](https://github.com/cashpw/hugo-tufte) targeting standard Hugo `>= 0.158.0`.

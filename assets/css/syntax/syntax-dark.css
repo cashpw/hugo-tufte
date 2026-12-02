@@ -14,7 +14,9 @@
 
 .highlight .lnt { color: #6272a4 } /* line number */
 .highlight .hl { background-color: #676a7c }
-.highlight { background: #282a36; color: #f8f8f2 }
+.highlight,
+.highlight > pre,
+.highlight > div.chroma { background-color: #282a36; color: #f8f8f2; border-color: #3b3e52 }
 .highlight .c { color: #6272a4 } /* Comment */
 .highlight .err { color: #f8f8f2 } /* Error */
 .highlight .g { color: #f8f8f2 } /* Generic */

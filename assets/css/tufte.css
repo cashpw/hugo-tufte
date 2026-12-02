@@ -41,26 +41,75 @@ html {
     font-size: 15px;
 }
 
+:root {
+    --bg: #fffff8;
+    --fg: #111;
+    --fg-muted: #595959;
+    --border: #ccc;
+    --border-strong: #999;
+    --rule: #111;
+    --mark-bg: #f0d9bb;
+    --code-bg: #f5f5ec;
+    --code-border: #e2e2d6;
+    --surface-hover: rgba(17, 17, 17, 0.06);
+    --selection-bg: #404040;
+    --selection-fg: #fffff8;
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --bg: #151515;
+    --fg: #ddd;
+    --fg-muted: #a3a3a3;
+    --border: #333;
+    --border-strong: #555;
+    --rule: #666;
+    --mark-bg: #4a3b18;
+    --code-bg: #1e2029;
+    --code-border: #323544;
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --selection-bg: #d4d4c8;
+    --selection-fg: #151515;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #151515;
+        --fg: #ddd;
+        --fg-muted: #a3a3a3;
+        --border: #333;
+        --border-strong: #555;
+        --rule: #666;
+        --mark-bg: #4a3b18;
+        --code-bg: #1e2029;
+        --code-border: #323544;
+        --surface-hover: rgba(255, 255, 255, 0.08);
+        --selection-bg: #d4d4c8;
+        --selection-fg: #151515;
+        color-scheme: dark;
+    }
+}
+
 body {
     width: 87.5%;
     margin-left: auto;
     margin-right: auto;
     padding-left: 12.5%;
     font-family: et-book, Palatino, "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
-    background-color: #fffff8;
-    color: #111;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg);
+    color: var(--fg);
     max-width: 1400px;
     counter-reset: sidenote-counter;
 }
 
-/* Adds dark mode
-@media (prefers-color-scheme: dark) {
-    body {
-        background-color: #151515;
-        color: #ddd;
-    }
+b,
+strong {
+    font-weight: 700;
 }
-*/
 
 h1 {
     font-weight: 400;
@@ -93,7 +142,7 @@ hr {
     height: 1px;
     width: 55%;
     border: 0;
-    border-top: 1px solid #ccc;
+    border-top: 1px solid var(--border);
     margin: 1em 0;
     padding: 0;
 }
@@ -225,8 +274,17 @@ figcaption {
     max-width: 40%;
 }
 
+figure.fullwidth {
+    max-width: 90%;
+    margin: 0 auto 3em auto;
+}
+
 figure.fullwidth figcaption {
-    margin-right: 24%;
+    float: none;
+    clear: none;
+    max-width: 65%;
+    margin: 0.75rem auto 0;
+    text-align: center;
 }
 
 figure.fullwidth img {
@@ -293,7 +351,10 @@ blockquote .marginnote {
 
 div.fullwidth,
 table.fullwidth {
-    width: 100%;
+    width: 90%;
+    max-width: 90%;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 div.table-wrapper {
@@ -336,13 +397,22 @@ pre > code {
     display: block;
 }
 
+pre.fullwidth {
+    max-width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 pre.fullwidth > code {
-    width: 90%;
+    width: 100%;
+    margin-left: 0;
 }
 
 .fullwidth {
     max-width: 90%;
-    clear:both;
+    margin-left: auto;
+    margin-right: auto;
+    clear: both;
 }
 
 span.newthought {
@@ -414,14 +484,28 @@ label.margin-toggle:not(.sidenote-number) {
         max-width: 90%;
     }
 
-    .fullwidth {
+    .fullwidth,
+    figure.fullwidth,
+    pre.fullwidth {
         max-width: 100%;
     }
 
-    figcaption,
-    figure.fullwidth figcaption {
+    div.fullwidth,
+    table.fullwidth {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    figcaption {
         margin-right: 0%;
         max-width: none;
+    }
+
+    figure.fullwidth figcaption {
+        margin-left: 0;
+        margin-right: 0;
+        max-width: 100%;
+        text-align: left;
     }
 
     blockquote {

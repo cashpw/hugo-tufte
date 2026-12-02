@@ -1,18 +1,20 @@
 /* Footer, but with a different name to avoid conflicts with tufte.css */
 footer.page-footer {
     margin-top: 1.4rem;
-    color: #595959;
+    color: var(--fg-muted);
     width: 95%;
     max-width: 45rem;
 }
 footer.page-footer p {
     font-size: 1.2rem;
-    /* light font looked odd on chrome */
-    /*font-weight: lighter;*/
 }
 footer.page-footer a {
-    color: rgba(65, 70, 75, 1);
+    color: inherit;
     background: transparent;
+}
+footer.page-footer a:hover,
+footer.page-footer a:focus-visible {
+    color: var(--fg);
 }
 footer.page-footer hr {
     width: 100%;
@@ -21,7 +23,6 @@ footer.page-footer hr {
 footer.page-footer ul.page-footer-menu {
     list-style: none;
     display: block;
-    /*text-align:center;*/
     margin: 0;
     padding: 0;
     width: unset;
@@ -30,7 +31,6 @@ footer.page-footer ul.page-footer-menu {
 footer.page-footer ul.page-footer-menu li {
     display: inline-block;
     margin-right: 0.5rem;
-    /* font-size: 55%; */
 }
 
 .copyright p {

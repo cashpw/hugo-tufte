@@ -135,7 +135,7 @@ describe('exampleSite HTML verification', () => {
     assert.deepEqual(pureHits, [], `Leftover PureCSS classes found:\n${pureHits.join('\n')}`);
   });
 
-  it('renders kitchen-sink with SRI CSS, landmarks, features, and 5 local SVG refs (zero hotlinks)', () => {
+  it('renders kitchen-sink with SRI CSS/JS, dark-mode FOUC guard, sticky TOC markup, landmarks, features, and 5 local SVG refs (zero hotlinks)', () => {
     const ksPath = path.join(PUBLIC_DIR, 'posts/kitchen-sink/index.html');
     const html = fs.readFileSync(ksPath, 'utf8');
     const tags = extractTags(html);
@@ -151,6 +151,67 @@ describe('exampleSite HTML verification', () => {
       themeCss.attrs.integrity || '',
       /^sha256-[A-Za-z0-9+/=]+$/,
       'Expected sha256 SRI integrity attribute on bundled theme CSS',
+    );
+
+    const scriptTags = [];
+    const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    let sm;
+    while ((sm = scriptRe.exec(html)) !== null) {
+      scriptTags.push({
+        attrs: parseAttributes(sm[1]),
+        body: sm[2],
+        index: sm.index,
+      });
+    }
+
+    const themeJs = scriptTags.find(
+      ({ attrs }) =>
+        'defer' in attrs &&
+        /^\/js\/tufte\.min\.[a-f0-9]+\.js$/.test(attrs.src || ''),
+    );
+    assert.ok(themeJs, 'Expected deferred fingerprinted /js/tufte.min.<hash>.js script tag');
+    assert.match(
+      themeJs.attrs.integrity || '',
+      /^sha256-[A-Za-z0-9+/=]+$/,
+      'Expected sha256 SRI integrity attribute on bundled theme JS',
+    );
+    assert.ok(
+      targetExists(resolveInternalTarget(themeJs.attrs.src, ksPath)),
+      `Expected built JS bundle to exist: ${themeJs.attrs.src}`,
+    );
+
+    const headMatch = html.match(/<head>([\s\S]*?)<\/head>/i);
+    assert.ok(headMatch, 'Expected <head> section');
+    const headHtml = headMatch[1];
+    const foucIdx = headHtml.indexOf('dataset.theme');
+    const cssIdx = headHtml.indexOf(themeCss.attrs.href);
+    assert.ok(
+      foucIdx >= 0 && cssIdx >= 0 && foucIdx < cssIdx,
+      'Expected zero-FOUC inline theme script in <head> before bundled CSS link',
+    );
+
+    assert.ok(
+      tags.some(
+        ({ tag, attrs }) =>
+          tag === 'button' && (attrs.class || '').split(/\s+/).includes('theme-toggle'),
+      ),
+      'Expected .theme-toggle button in header',
+    );
+
+    assert.ok(
+      tags.some(
+        ({ tag, attrs }) =>
+          tag === 'article' && (attrs.class || '').split(/\s+/).includes('has-toc'),
+      ),
+      'Expected <article class="has-toc"> on kitchen-sink',
+    );
+
+    assert.ok(
+      tags.some(
+        ({ tag, attrs }) =>
+          tag === 'aside' && (attrs.class || '').split(/\s+/).includes('toc-sidebar'),
+      ),
+      'Expected <aside class="toc-sidebar"> on kitchen-sink',
     );
 
     assert.ok(
@@ -183,13 +244,18 @@ describe('exampleSite HTML verification', () => {
     );
   });
 
-  it('omits KaTeX completely on no-math control page', () => {
+  it('omits KaTeX and TOC sidebar completely on no-math control page', () => {
     const html = fs.readFileSync(path.join(PUBLIC_DIR, 'posts/no-math/index.html'), 'utf8');
     assert.doesNotMatch(html, /katex/i, 'Expected zero katex references on /posts/no-math/');
     assert.doesNotMatch(
       html,
       /renderMathInElement/,
       'Expected zero KaTeX auto-render calls on /posts/no-math/',
+    );
+    assert.doesNotMatch(
+      html,
+      /toc-sidebar|has-toc/,
+      'Expected no TOC sidebar or has-toc class on /posts/no-math/',
     );
   });
 

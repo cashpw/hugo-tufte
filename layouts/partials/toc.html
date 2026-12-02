@@ -1,8 +1,13 @@
-{{- if .Page.Fragments.Headings }} {{- if or (.Params.toc) (.Site.Params.toc) }}
-<section>
-  <details class="toc">
+{{- if partial "has-toc.html" . -}}
+{{- $tocList := .TableOfContents | replaceRE `(?s)^\s*<nav[^>]*>\s*` "" | replaceRE `\s*</nav>\s*$` "" | safeHTML -}}
+<aside class="toc-sidebar" aria-label="Table of Contents">
+  <nav class="toc-desktop" aria-labelledby="toc-title">
+    <p id="toc-title" class="toc-title">Contents</p>
+    {{ $tocList }}
+  </nav>
+  <details class="toc toc-mobile">
     <summary>Table of Contents</summary>
     {{ .TableOfContents }}
   </details>
-</section>
-{{- end }} {{- end }}
+</aside>
+{{- end -}}

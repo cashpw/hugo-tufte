@@ -2,6 +2,14 @@
     margin: 1.4rem 0;
 }
 
+.brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 55%;
+}
+
 .brand .site-title {
     margin: 0;
     font-size: 1.8rem;
@@ -11,6 +19,7 @@
 
 .brand .subtitle {
     margin-bottom: 0;
+    max-width: 55%;
     font-size: 1.6rem;
     font-style: italic;
 }
@@ -19,9 +28,71 @@
     margin-bottom: 0;
 }
 
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+    color: var(--fg);
+    background-color: var(--surface-hover);
+}
+
+.theme-toggle:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    color: var(--fg);
+}
+
+.theme-toggle .icon-sun {
+    display: none;
+}
+
+.theme-toggle .icon-moon {
+    display: block;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+    display: block;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .icon-sun {
+        display: block;
+    }
+
+    :root:not([data-theme="light"]) .theme-toggle .icon-moon {
+        display: none;
+    }
+}
+
 @media (max-width: 760px) {
     .brand {
         margin-top: 0;
+    }
+
+    .brand-row,
+    .brand .subtitle {
+        max-width: 100%;
     }
 
     .brand .site-title {

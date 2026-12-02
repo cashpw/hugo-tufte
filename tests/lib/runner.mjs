@@ -556,6 +556,10 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
       return res.result?.value;
     }
 
+    async function setEmulatedMedia({ media = '', features = [] } = {}) {
+      await cdp.send('Emulation.setEmulatedMedia', { media, features });
+    }
+
     async function captureScreenshot({ fullPage = true } = {}) {
       const { data } = await cdp.send('Page.captureScreenshot', {
         format: 'png',
@@ -566,6 +570,7 @@ export async function launchChromeAndConnect({ allowedOrigin } = {}) {
 
     return {
       setViewport,
+      setEmulatedMedia,
       navigate,
       evaluate,
       captureScreenshot,

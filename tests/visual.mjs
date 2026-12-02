@@ -23,9 +23,12 @@ const MOBILE = { name: 'mobile', width: 390, height: 844, mobile: true };
 
 const SHOTS = [
   { name: 'home__desktop', route: '/', viewport: DESKTOP },
+  { name: 'home-dark__desktop', route: '/', viewport: DESKTOP, colorScheme: 'dark' },
   { name: 'home__mobile', route: '/', viewport: MOBILE },
   { name: 'kitchen-sink__desktop', route: '/posts/kitchen-sink/', viewport: DESKTOP },
+  { name: 'kitchen-sink-dark__desktop', route: '/posts/kitchen-sink/', viewport: DESKTOP, colorScheme: 'dark' },
   { name: 'kitchen-sink__mobile', route: '/posts/kitchen-sink/', viewport: MOBILE },
+  { name: 'kitchen-sink-dark__mobile', route: '/posts/kitchen-sink/', viewport: MOBILE, colorScheme: 'dark' },
   {
     name: 'kitchen-sink-interactive__mobile',
     route: '/posts/kitchen-sink/',
@@ -220,6 +223,9 @@ async function main() {
     for (const shot of SHOTS) {
       const t0 = Date.now();
       await browser.setViewport(shot.viewport);
+      await browser.setEmulatedMedia({
+        features: [{ name: 'prefers-color-scheme', value: shot.colorScheme || 'light' }],
+      });
       const nav = await browser.navigate(`${server.origin}${shot.route}`);
       if (nav.failedHttp.length || nav.consoleErrors.length) {
         const errs = [...nav.failedHttp, ...nav.consoleErrors].join('; ');
