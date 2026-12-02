@@ -1,6 +1,6 @@
 {{- if .Page.Fragments.Headings }} {{- if or (.Params.toc) (.Site.Params.toc) }}
 <section>
-  <details class="toc" closed>
+  <details class="toc">
     <summary>Table of Contents</summary>
     {{ .TableOfContents }}
   </details>

@@ -1,6 +1,4 @@
-{{ partial "header.html" . }}
-
-<body>
+{{ define "main" }}
 <div id="layout" class="pure-g">
 <article class="pure-u-1">
 {{ partial "brand.html" . }}
@@ -17,7 +15,7 @@
             <th>Count</th>
           </tr>
         </thead>
-        </tbody>
+        <tbody>
         {{ range $key, $value := .Data.Terms.ByCount }}
           <tr>
             <td>
@@ -43,7 +41,7 @@
             <th>Count</th>
           </tr>
         </thead>
-        </tbody>
+        <tbody>
         {{ range $key, $value := .Data.Terms.Alphabetical}}
           <tr>
             <td><a href="{{ $value.Name| urlize }}">
@@ -60,5 +58,4 @@
 {{ partial "footer.html" . }}
 </article>
 </div>
-</body>
-</html>
+{{ end }}

@@ -1,0 +1,40 @@
+/* Content meta-data such as author, publication date, etc. */
+ul.content-meta {
+    display: block;
+    /*color: rgba(155, 155, 155, 1);*/
+    font-size: 1.1rem;
+    margin-top: 1em;
+    line-height: 1em;
+    list-style: none;
+    padding: 0;
+}
+
+ul.content-meta svg {
+    vertical-align: bottom;
+}
+
+ul.content-meta li {
+    display: inline-block;
+    padding: 0;
+    margin: 0;
+}
+
+ul.content-meta li::after {
+    content: "·";
+    padding: 0 0.5em;
+}
+
+ul.content-meta li:last-child::after {
+    content: "";
+}
+
+.content-meta li {
+    display: inline-block;
+    padding-right: 1em;
+}
+
+.post-avatar {
+    border-radius: 50px;
+    float: right;
+    margin-left: 1em;
+}

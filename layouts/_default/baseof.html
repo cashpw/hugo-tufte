@@ -1,19 +1,14 @@
 <!DOCTYPE html>
-<html lang="{{ .Site.LanguageCode }}">
+<html lang="{{ .Site.Language.Locale }}">
 {{- partial "header.html" . -}}
 
 <body>
 
 {{ block "main" . }}{{ end }}
 
-{{ if or .Params.math .Site.Params.math }}
+{{ if or .Params.math (and .Site.Params.math (ne .Params.math false)) }}
   {{ partial "math.html" . }}
-{{ else if .Site.Params.includeMathWhenNeeded }}
-  {{ if or (findRE `\$\$` .RawContent) (findRE `\\\[` .RawContent) (findRE `\\\(` .RawContent) }}
-    {{ partial "math.html" . }}
-  {{ end }}
 {{ end }}
-
 
 </body>
 

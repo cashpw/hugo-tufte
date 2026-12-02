@@ -3,7 +3,7 @@ theme: hugo-tufte
 # Remove this if your site folder is not inside the theme folder
 themesDir: "../.."
 # The language of your website (see https://www.andiamo.co.uk/resources/iso-language-codes/ for reference)
-languageCode: en-US
+locale: en-US
 # If you write Chinese, Japanese or Korean, this helps with word counting
 hasCJKLanguage: true
 # The url of your website
@@ -12,7 +12,8 @@ baseurl: "https://hugo-tufte.netlify.app/"
 title: "Hugo-Tufte Theme Example Site"
 canonifyurls: true
 # Number of posts per page on the home page
-paginate: 5
+pagination:
+  pagerSize: 5
 
 # Only modify the following if you know what you are doing
 markup:

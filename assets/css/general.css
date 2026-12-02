@@ -36,10 +36,10 @@ body {
 
   article {
     padding-top: 3rem;
+  }
 
-    &:not(.home-page) > section:first-of-type {
-      padding-top: 0;
-    }
+  article:not(.home-page) > section:first-of-type {
+    padding-top: 0;
   }
 }
 
@@ -120,19 +120,19 @@ section > div {
 /* ------------------------------------------------------------------------ */
 /* Styling for listing pages. */
 /* ------------------------------------------------------------------------ */
-.list-section {
-  ul {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    width: 87.5%;
-    max-width: 45rem;
-  }
-  li {
-    margin: 0;
-    /*font-size: 95%;*/
-  }
+.list-section ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  width: 87.5%;
+  max-width: 45rem;
 }
+
+.list-section li {
+  margin: 0;
+  /*font-size: 95%;*/
+}
+
 .list-section .list-date {
   display: inline-block;
   font-size: 0.75em;
@@ -154,9 +154,6 @@ table:not(.lntable) thead {
   border-bottom: 1px solid #111;
 }
 
-table:not(.lntable) tr {
-}
-
 table:not(.lntable) tr th,
 table:not(.lntable) tr td {
   padding: 1rem 0 0;
@@ -164,11 +161,12 @@ table:not(.lntable) tr td {
 }
 
 table.lntable {
-  td.lntd {
-    padding: 0em;
-  }
   border-spacing: 0;
   padding: 0;
+}
+
+table.lntable td.lntd {
+  padding: 0em;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -181,19 +179,17 @@ table.lntable {
 .footnotes ol {
   width: 55%;
   margin-top: 4.4rem;
+}
 
-  li {
-    p {
-      width: 100%;
-      margin: 0;
-      padding: 0;
+.footnotes ol li p {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
 
-      a.footnote-backref {
-        font-size: 1.2rem;
-        text-decoration: none;
-      }
-    }
-  }
+.footnotes ol li p a.footnote-backref {
+  font-size: 1.2rem;
+  text-decoration: none;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -247,32 +243,30 @@ mjx-container[jax="CHTML"][display="true"],
     text-align: center;
     border-radius: 0.5ch;
     font-family: monospace;
+  }
 
-    &:hover {
-      cursor: pointer;
-    }
+  label.margin-toggle:hover {
+    cursor: pointer;
+  }
 
-    &::before {
-      content: "+";
-      margin-right: 0.2em;
-      top: 0;
-      left: 0;
-    }
+  label.margin-toggle::before {
+    content: "+";
+    margin-right: 0.2em;
+    top: 0;
+    left: 0;
+  }
 
-    &:has(+ :checked) {
-      &::before {
-        content: "-";
-        top: 0;
-        left: 0;
-      }
-    }
+  label.margin-toggle:has(+ :checked)::before {
+    content: "-";
+    top: 0;
+    left: 0;
   }
 }
 
 /* ------------------------------------------------------------------------ */
 /* Styling & fixes for cols. */
 /* ------------------------------------------------------------------------ */
-// create grid
+/* create grid */
 .row {
   /* mobile */
   display: grid;
@@ -373,4 +367,21 @@ span:lang(ja) {
 .sidenote:lang(ja),
 .marginnote:lang(ja) {
   font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Styling for CSL bibliographies (citeproc-el / oc-csl). */
+/* ------------------------------------------------------------------------ */
+.csl-bib-body {
+  line-height: 2rem;
+  overflow-wrap: break-word;
+}
+
+.csl-entry {
+  text-indent: -1.5em;
+  margin-left: 1.5em;
+}
+
+.csl-entry + .csl-entry {
+  margin-top: 0.75rem;
 }

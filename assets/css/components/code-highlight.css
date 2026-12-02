@@ -1,0 +1,77 @@
+.highlight {
+    width: 55%;
+    overflow-x: scroll;
+    margin: 1.4em 0;
+    margin-left: 0;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.highlight::-webkit-scrollbar {
+    display: none;
+}
+
+.highlight pre {
+    border-radius: 0.4em;
+    padding: 1em;
+}
+
+.highlight code {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    font-size: 1rem;
+    display: block;
+}
+
+.highlight > .chroma {
+    margin: 0;
+}
+
+.highlight > .chroma .hl {
+    display: block;
+}
+
+.highlight > .chroma .hl::before {
+    content: "> ";
+    font-family: inherit;
+    position: absolute;
+    left: 0;
+    color: #111;
+}
+
+.highlight > div.chroma > table.lntable {
+    overflow: initial;
+}
+
+.highlight > div.chroma > table.lntable td:first-of-type span:not(.highlight > div.chroma > table.lntable td:first-of-type span > span) {
+    padding: 0 0.75em 0 0.5em;
+}
+
+.highlight > div.chroma > table.lntable pre {
+    margin-block-start: 0.5em;
+    margin-block-end: 0.5em;
+}
+
+.highlight > .chroma > code {
+    width: max-content;
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+    margin-left: 0.5em;
+}
+
+.highlight > .chroma > code > span.hl {
+    margin-left: -0.5em;
+    padding-left: 0.5em;
+}
+
+@media (max-width: 760px) {
+    .highlight {
+        width: 100%;
+    }
+}
+
+/* fix #48 => https://github.com/slashformotion/hugo-tufte/issues/48 */
+ul > li > div.highlight {
+    width: 100%;
+}

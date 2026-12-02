@@ -7,7 +7,7 @@
   {{ end }}
 </div>
 
-<div class="next-post", style="display:inline-block;float:right;">
+<div class="next-post" style="display:inline-block;float:right;">
   {{ if .Next }}
   <a class="link-reverse" href="{{ .Next.Permalink }}?ref=footer">{{ .Next.Title | truncate 50 "..." }} »</a>
   {{ end }}
@@ -33,7 +33,7 @@
   {{ end }}
 
   {{ if isset .Site.Params "patreon" }}
-  <li><a href="https://www.patreon.com/{{.Site.Params.patreon}}">Patreon</i></a></li>
+  <li><a href="https://www.patreon.com/{{.Site.Params.patreon}}">Patreon</a></li>
   {{ end }}
 
   {{ if isset .Site.Params "youtube" }}
