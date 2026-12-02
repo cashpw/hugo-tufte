@@ -370,6 +370,11 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       /\.katex\{[^}]*font-size:\s*1\.05em/,
       'Expected .katex optical scaling rule (font-size:1.05em) in bundled CSS',
     );
+    assert.match(
+      bundledCss,
+      /\.katex-display\{[^}]*padding:\s*\.25rem 4px/,
+      'Expected .katex-display horizontal/vertical strut padding rule in bundled CSS',
+    );
 
     // Font rendering
     assert.equal(checks.font.bodyWeight, '400', 'Expected body computed fontWeight === 400');

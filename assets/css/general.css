@@ -377,8 +377,8 @@ mjx-container[jax="CHTML"][display="true"],
 .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
-  /*     -ms-overflow-style: none;
-    scrollbar-width: none; */
+  /* Absorb KaTeX's 2px right .vlist-s strut overhang on numbered align tags and vertical ink. */
+  padding: 0.25rem 4px;
 }
 
 /* ------------------------------------------------------------------------ */
