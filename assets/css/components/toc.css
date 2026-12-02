@@ -62,7 +62,7 @@ aside.toc-sidebar {
 .toc-desktop .toc-title {
     width: 100%;
     margin: 0 0 0.75rem;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     line-height: 1.4;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -74,8 +74,8 @@ aside.toc-sidebar {
     margin: 0;
     padding-left: 0.75rem;
     list-style: none;
-    font-size: 0.95rem;
-    line-height: 1.45;
+    font-size: 1.1rem;
+    line-height: 1.4;
 }
 
 .toc-desktop > ul {
@@ -137,16 +137,20 @@ aside.toc-sidebar {
 
 @media (min-width: 1200px) {
     body:has(article.has-toc) {
-        width: 92%;
+        --toc-width: 220px;
+        --toc-gap: 2.25rem;
+        width: 100%;
         max-width: 1440px;
-        padding-left: 2rem;
-        padding-right: 2rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
     }
 
     article.has-toc {
         display: grid;
-        grid-template-columns: 210px minmax(0, 1fr);
-        column-gap: 2.75rem;
+        grid-template-columns: var(--toc-width) minmax(0, 1fr);
+        column-gap: var(--toc-gap);
         align-items: start;
     }
 

@@ -237,12 +237,12 @@ section > table {
     width: 55%;
 }
 
-/* 50 + 5 == 55, to be the same width as paragraph */
+/* Matches 55% paragraph width under border-box (padding-inline-start sits inside width) */
 section > dl,
 section > ol,
 section > ul {
-    width: 50%;
-    -webkit-padding-start: 5%;
+    width: 55%;
+    padding-inline-start: 5%;
 }
 
 dt:not(:first-child),
@@ -275,16 +275,17 @@ figcaption {
 }
 
 figure.fullwidth {
-    max-width: 90%;
-    margin: 0 auto 3em auto;
+    width: 88%;
+    max-width: 88%;
+    margin: 0 0 3em 0;
 }
 
 figure.fullwidth figcaption {
     float: none;
     clear: none;
-    max-width: 65%;
-    margin: 0.75rem auto 0;
-    text-align: center;
+    max-width: 55%;
+    margin: 0.75rem 0 0;
+    text-align: left;
 }
 
 figure.fullwidth img {
@@ -350,11 +351,12 @@ blockquote .marginnote {
 }
 
 div.fullwidth,
-table.fullwidth {
-    width: 90%;
-    max-width: 90%;
-    margin-left: auto;
-    margin-right: auto;
+table.fullwidth,
+pre.fullwidth {
+    width: 88%;
+    max-width: 88%;
+    margin-left: 0;
+    margin-right: 0;
 }
 
 div.table-wrapper {
@@ -403,9 +405,10 @@ pre.fullwidth > code {
 }
 
 .fullwidth {
-    max-width: 90%;
-    margin-left: auto;
-    margin-right: auto;
+    width: 88%;
+    max-width: 88%;
+    margin-left: 0;
+    margin-right: 0;
     clear: both;
 }
 
@@ -471,7 +474,7 @@ label.margin-toggle:not(.sidenote-number) {
     section > dl,
     section > ol,
     section > ul {
-        width: 90%;
+        width: 100%;
     }
 
     figure {
@@ -479,12 +482,10 @@ label.margin-toggle:not(.sidenote-number) {
     }
 
     .fullwidth,
-    figure.fullwidth {
-        max-width: 100%;
-    }
-
+    figure.fullwidth,
     div.fullwidth,
-    table.fullwidth {
+    table.fullwidth,
+    pre.fullwidth {
         width: 100%;
         max-width: 100%;
     }
@@ -495,10 +496,7 @@ label.margin-toggle:not(.sidenote-number) {
     }
 
     figure.fullwidth figcaption {
-        margin-left: 0;
-        margin-right: 0;
         max-width: 100%;
-        text-align: left;
     }
 
     blockquote {

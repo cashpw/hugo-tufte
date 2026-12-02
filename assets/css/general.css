@@ -277,6 +277,7 @@ table:not(.lntable) {
 section:not(.list-section) table:not(.lntable) {
   display: block;
   overflow-x: auto;
+  overflow-y: hidden;
   max-width: 100%;
 }
 
@@ -284,17 +285,23 @@ section:not(.list-section) > table:not(.lntable):not(.fullwidth) {
   max-width: 55%;
 }
 
+section:not(.list-section) > table.fullwidth,
 table.fullwidth {
-  width: 90%;
-  max-width: 90%;
-  margin-left: auto;
-  margin-right: auto;
+  width: 88%;
+  max-width: 88%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 @media (max-width: 760px) {
-  section:not(.list-section) > table:not(.lntable):not(.fullwidth),
-  table.fullwidth {
+  section:not(.list-section) > table:not(.lntable):not(.fullwidth) {
     width: auto;
+    max-width: 100%;
+  }
+
+  section:not(.list-section) > table.fullwidth,
+  table.fullwidth {
+    width: 100%;
     max-width: 100%;
   }
 }
@@ -307,6 +314,12 @@ table:not(.lntable) tr th,
 table:not(.lntable) tr td {
   padding: 1rem 0 0;
   line-height: 1.4rem;
+}
+
+section:not(.list-section) table:not(.lntable) tr th,
+section:not(.list-section) table:not(.lntable) tr td {
+  padding: 0.75rem 0 0.4rem;
+  line-height: 1.45;
 }
 
 section:not(.list-section) table:not(.lntable) th:not(:last-child),
@@ -355,9 +368,14 @@ table.lntable td.lntd {
   display: none;
 }*/
 
+body .katex,
+.katex {
+  font-size: 1.05em;
+}
+
 mjx-container[jax="CHTML"][display="true"],
 .katex-display {
-  overflow: auto;
+  overflow-x: auto;
   overflow-y: hidden;
   /*     -ms-overflow-style: none;
     scrollbar-width: none; */

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import {
   PUBLIC_DIR,
@@ -11,6 +13,7 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, mobile: false },
   { name: 'mobile', width: 390, height: 844, mobile: true },
 ];
+const DESKTOP_WIDE = { name: 'desktop-wide', width: 1440, height: 900, mobile: false };
 const TABLET = { name: 'tablet', width: 1024, height: 900, mobile: false };
 
 const ROUTES = [
@@ -89,7 +92,7 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     });
   }
 
-  it('enforces desktop Tufte layout, font rendering, sticky TOC, fullwidth centering, wrapping, non-overlap, and bibliography backlinks on /posts/kitchen-sink/', async () => {
+  it('enforces desktop Tufte layout, font rendering, sticky TOC, classic fullwidth alignment, table scroll, list width, KaTeX scaling, wrapping, non-overlap, and bibliography backlinks on /posts/kitchen-sink/', async () => {
     await browser.setViewport(VIEWPORTS[0]);
     const nav = await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
     assert.deepEqual(nav.failedHttp, []);
@@ -111,8 +114,12 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         const metaItems = Array.from(document.querySelectorAll('ul.content-meta li')).map((li) =>
           li.getBoundingClientRect().top,
         );
+        const contentTable = document.querySelector('section.content-body > table:not(.lntable)');
         const tableHeader = document.querySelector('section:not(.list-section) table:not(.lntable) th:not(:last-child)');
         const tableCell = document.querySelector('section:not(.list-section) table:not(.lntable) td:not(:last-child)');
+        const hlTop = document.querySelector('section.content-body > div.highlight');
+        const hlList = document.querySelector('section.content-body ul > li > div.highlight');
+        const themeCssHref = document.querySelector('link[rel="stylesheet"][href*="/css/hugo-tufte.min."]')?.getAttribute('href') || null;
 
         // Font rendering
         const bodyStyle = getComputedStyle(document.body);
@@ -125,9 +132,12 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         // Sticky TOC + scroll-spy
         const tocSidebar = document.querySelector('aside.toc-sidebar');
         const tocDesktop = document.querySelector('.toc-desktop');
+        const tocDesktopLink = document.querySelector('.toc-desktop a');
         const tocMobile = document.querySelector('.toc-mobile');
         const contentHeader = document.querySelector('section.content-header');
         const contentBody = document.querySelector('section.content-body');
+        const firstProseP = document.querySelector('section.content-body > p');
+        const firstSidenote = document.querySelector('section.content-body .sidenote');
 
         const initialActive = document.querySelector('.toc-desktop a.is-active');
         const initialActiveHref = initialActive ? initialActive.getAttribute('href') : null;
@@ -149,16 +159,26 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
         const tocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
         const bodyRect = contentBody ? contentBody.getBoundingClientRect() : null;
         const headerRect = contentHeader ? contentHeader.getBoundingClientRect() : null;
+        const proseLeft = firstProseP ? firstProseP.getBoundingClientRect().left : null;
 
-        // Centered .fullwidth figures
+        // Standard right-margin sidenote/marginnote column right edge (excluding blockquote notes)
+        const stdNoteRights = Array.from(
+          document.querySelectorAll('section.content-body .sidenote, section.content-body .marginnote'),
+        )
+          .filter((el) => !el.closest('blockquote'))
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => r.right);
+        const sidenoteRight = stdNoteRights.length ? Math.max(...stdNoteRights) : null;
+
+        // Classic Tufte .fullwidth figures (left flush with prose, right flush with sidenote column)
         const fullwidthFigures = Array.from(document.querySelectorAll('section.content-body figure.fullwidth')).map((fig) => {
           const r = fig.getBoundingClientRect();
-          const leftGap = r.left - bodyRect.left;
-          const rightGap = bodyRect.right - r.right;
           return {
-            leftGap,
-            rightGap,
-            gapDiff: Math.abs(leftGap - rightGap),
+            left: r.left,
+            right: r.right,
+            leftDiff: proseLeft !== null ? Math.abs(r.left - proseLeft) : null,
+            rightDiff: sidenoteRight !== null ? Math.abs(r.right - sidenoteRight) : null,
             overlapsToc: tocRect ? r.left < tocRect.right : false,
           };
         });
@@ -191,7 +211,7 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
 
         const centerCandidates = Array.from(
           document.querySelectorAll(
-            'section.content-body > p, section.content-body > ul li, section.content-body > ol li, section.content-body > blockquote, section.content-body > h2, section.content-body > h3, section.content-body > table:not(.lntable):not(.fullwidth), section.content-body a, section.content-body :not(pre) > code',
+            'section.content-body > p, section.content-body > ul li, section.content-body > ol li, section.content-body > blockquote, section.content-body > h2, section.content-body > h3, section.content-body > table:not(.lntable):not(.fullwidth), section.content-body > div.highlight, section.content-body ul > li > div.highlight, section.content-body a, section.content-body :not(pre) > code',
           ),
         ).filter(
           (el) =>
@@ -247,6 +267,16 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
           metaItems,
           tableHeaderPaddingRight: tableHeader ? parseFloat(getComputedStyle(tableHeader).paddingRight) : null,
           tableCellPaddingRight: tableCell ? parseFloat(getComputedStyle(tableCell).paddingRight) : null,
+          contentTable: contentTable
+            ? {
+                scrollHeight: contentTable.scrollHeight,
+                clientHeight: contentTable.clientHeight,
+                overflowY: getComputedStyle(contentTable).overflowY,
+              }
+            : null,
+          hlTopRight: hlTop ? hlTop.getBoundingClientRect().right : null,
+          hlListRight: hlList ? hlList.getBoundingClientRect().right : null,
+          themeCssHref,
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
           font,
@@ -257,12 +287,16 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
             desktopDisplay: tocDesktop ? getComputedStyle(tocDesktop).display : null,
             desktopWidth: tocDesktop ? tocDesktop.getBoundingClientRect().width : 0,
             desktopHeight: tocDesktop ? tocDesktop.getBoundingClientRect().height : 0,
+            linkFontSize: tocDesktopLink ? getComputedStyle(tocDesktopLink).fontSize : null,
+            sidenoteFontSize: firstSidenote ? getComputedStyle(firstSidenote).fontSize : null,
             mobileDisplay: tocMobile ? getComputedStyle(tocMobile).display : null,
             initialActiveHref,
             initialActiveCurrent,
             scrolledActiveHref,
             scrolledActiveCurrent,
           },
+          proseLeft,
+          sidenoteRight,
           fullwidthFigures,
           headingOverruns,
           overlaps,
@@ -312,6 +346,30 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       checks.tableHeaderPaddingRight >= 15 && checks.tableCellPaddingRight >= 15,
       `Expected non-last content table cells to have horizontal padding >= 15px, got th=${checks.tableHeaderPaddingRight}px td=${checks.tableCellPaddingRight}px`,
     );
+    assert.ok(checks.contentTable !== null, 'Expected content table in /posts/kitchen-sink/');
+    assert.equal(
+      checks.contentTable.overflowY,
+      'hidden',
+      `Expected content table overflowY === 'hidden', got ${checks.contentTable.overflowY}`,
+    );
+    assert.equal(
+      checks.contentTable.scrollHeight,
+      checks.contentTable.clientHeight,
+      `Expected zero vertical scroll on content table (scrollHeight=${checks.contentTable.scrollHeight}, clientHeight=${checks.contentTable.clientHeight})`,
+    );
+    assert.ok(
+      checks.hlTopRight !== null &&
+        checks.hlListRight !== null &&
+        Math.abs(checks.hlListRight - checks.hlTopRight) <= 2,
+      `Expected bullet-nested .highlight right edge to match top-level .highlight (hlList=${checks.hlListRight}, hlTop=${checks.hlTopRight})`,
+    );
+    assert.ok(checks.themeCssHref, 'Expected bundled theme CSS stylesheet link');
+    const bundledCss = fs.readFileSync(path.join(PUBLIC_DIR, checks.themeCssHref.replace(/^\/+/, '')), 'utf8');
+    assert.match(
+      bundledCss,
+      /\.katex\{[^}]*font-size:\s*1\.05em/,
+      'Expected .katex optical scaling rule (font-size:1.05em) in bundled CSS',
+    );
 
     // Font rendering
     assert.equal(checks.font.bodyWeight, '400', 'Expected body computed fontWeight === 400');
@@ -330,6 +388,16 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     );
     assert.notEqual(checks.toc.desktopDisplay, 'none', 'Expected .toc-desktop visible at 1280px');
     assert.ok(checks.toc.desktopWidth > 0 && checks.toc.desktopHeight > 0, 'Expected non-zero .toc-desktop box');
+    assert.equal(
+      checks.toc.linkFontSize,
+      '16.5px',
+      `Expected .toc-desktop a fontSize === 16.5px (1.1rem), got ${checks.toc.linkFontSize}`,
+    );
+    assert.equal(
+      checks.toc.linkFontSize,
+      checks.toc.sidenoteFontSize,
+      `Expected .toc-desktop a fontSize (${checks.toc.linkFontSize}) to match .sidenote fontSize (${checks.toc.sidenoteFontSize})`,
+    );
     assert.equal(checks.toc.mobileDisplay, 'none', 'Expected .toc-mobile hidden at 1280px');
     assert.equal(checks.toc.initialActiveCurrent, 'true', 'Expected initial active TOC link aria-current="true"');
     assert.equal(checks.toc.scrolledActiveCurrent, 'true', 'Expected scrolled active TOC link aria-current="true"');
@@ -344,7 +412,7 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
       `Expected active TOC link after scrolling to #code-blocks, got ${checks.toc.scrolledActiveHref}`,
     );
 
-    // Centered .fullwidth figures
+    // Classic Tufte .fullwidth figures (left flush with prose, right flush with sidenote column)
     assert.equal(
       checks.fullwidthFigures.length,
       2,
@@ -352,8 +420,12 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     );
     for (const [idx, fig] of checks.fullwidthFigures.entries()) {
       assert.ok(
-        fig.gapDiff <= 2,
-        `Expected figure.fullwidth #${idx + 1} centered inside content-body (leftGap=${fig.leftGap}, rightGap=${fig.rightGap})`,
+        fig.leftDiff !== null && fig.leftDiff <= 2,
+        `Expected figure.fullwidth #${idx + 1} left edge flush with prose (fig.left=${fig.left}, proseLeft=${checks.proseLeft})`,
+      );
+      assert.ok(
+        fig.rightDiff !== null && fig.rightDiff <= 4,
+        `Expected figure.fullwidth #${idx + 1} right edge flush with sidenote column (fig.right=${fig.right}, sidenoteRight=${checks.sidenoteRight})`,
       );
       assert.equal(fig.overlapsToc, false, `Expected figure.fullwidth #${idx + 1} not to overlap .toc-sidebar`);
     }
@@ -393,6 +465,82 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     assert.equal(checks.bibEntries[1].backrefs[0].targetHasCiteRefClass, true);
   });
 
+  it('aligns classic Tufte .fullwidth figures and list-nested code blocks at 1440x900 desktop (TOC and non-TOC)', async () => {
+    await browser.setViewport(DESKTOP_WIDE);
+
+    for (const route of ['/posts/kitchen-sink/', '/posts/tufte-css/']) {
+      const nav = await browser.navigate(`${server.origin}${route}`);
+      assert.deepEqual(nav.failedHttp, [], `Failed HTTP on ${route} at 1440x900`);
+      assert.deepEqual(nav.consoleErrors, [], `Console errors on ${route} at 1440x900`);
+
+      const metrics = await browser.evaluate(`(() => {
+        const tocSidebar = document.querySelector('aside.toc-sidebar');
+        const tocRect = tocSidebar ? tocSidebar.getBoundingClientRect() : null;
+        const firstP = document.querySelector('section.content-body > p');
+        const proseLeft = firstP ? firstP.getBoundingClientRect().left : null;
+        const stdNoteRights = Array.from(
+          document.querySelectorAll('section.content-body .sidenote, section.content-body .marginnote'),
+        )
+          .filter((el) => !el.closest('blockquote'))
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => r.right);
+        const sidenoteRight = stdNoteRights.length ? Math.max(...stdNoteRights) : null;
+        const fullwidths = Array.from(document.querySelectorAll('section.content-body figure.fullwidth')).map((fig) => {
+          const r = fig.getBoundingClientRect();
+          return {
+            left: r.left,
+            right: r.right,
+            leftDiff: proseLeft !== null ? Math.abs(r.left - proseLeft) : null,
+            rightDiff: sidenoteRight !== null ? Math.abs(r.right - sidenoteRight) : null,
+            overlapsToc: tocRect && tocRect.width > 0 ? r.left < tocRect.right : false,
+          };
+        });
+        const hlTop = document.querySelector('section.content-body > div.highlight');
+        const hlList = document.querySelector('section.content-body ul > li > div.highlight');
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          proseLeft,
+          sidenoteRight,
+          fullwidths,
+          hlTopRight: hlTop ? hlTop.getBoundingClientRect().right : null,
+          hlListRight: hlList ? hlList.getBoundingClientRect().right : null,
+        };
+      })()`);
+
+      assert.ok(
+        metrics.scrollWidth <= 1440 && metrics.scrollWidth <= metrics.innerWidth,
+        `Horizontal overflow on ${route} at 1440x900: scrollWidth=${metrics.scrollWidth}`,
+      );
+      assert.ok(
+        metrics.fullwidths.length >= 2,
+        `Expected >= 2 figure.fullwidth elements on ${route} at 1440x900, found ${metrics.fullwidths.length}`,
+      );
+      for (const [idx, fig] of metrics.fullwidths.entries()) {
+        assert.ok(
+          fig.leftDiff !== null && fig.leftDiff <= 2,
+          `Expected ${route} figure.fullwidth #${idx + 1} left flush with prose at 1440x900 (fig.left=${fig.left}, proseLeft=${metrics.proseLeft})`,
+        );
+        assert.ok(
+          fig.rightDiff !== null && fig.rightDiff <= 4,
+          `Expected ${route} figure.fullwidth #${idx + 1} right flush with sidenote column at 1440x900 (fig.right=${fig.right}, sidenoteRight=${metrics.sidenoteRight})`,
+        );
+        assert.equal(
+          fig.overlapsToc,
+          false,
+          `Expected ${route} figure.fullwidth #${idx + 1} clear of .toc-sidebar at 1440x900`,
+        );
+      }
+      if (metrics.hlTopRight !== null && metrics.hlListRight !== null) {
+        assert.ok(
+          Math.abs(metrics.hlListRight - metrics.hlTopRight) <= 2,
+          `Expected ${route} bullet-nested .highlight right edge to match top-level .highlight at 1440x900 (hlList=${metrics.hlListRight}, hlTop=${metrics.hlTopRight})`,
+        );
+      }
+    }
+  });
+
   it('toggles mobile TOC and sidenote interactively without overflow on /posts/kitchen-sink/', async () => {
     await browser.setViewport(VIEWPORTS[1]);
     const nav = await browser.navigate(`${server.origin}/posts/kitchen-sink/`);
@@ -425,6 +573,10 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
           inputChecked: input?.checked ?? null,
           sidenoteDisplay: sidenote ? getComputedStyle(sidenote).display : null,
           sidenoteHeight: sidenote ? sidenote.getBoundingClientRect().height : 0,
+          hlTopRight: document.querySelector('section.content-body > div.highlight')?.getBoundingClientRect().right ?? null,
+          hlListRight: document.querySelector('section.content-body ul > li > div.highlight')?.getBoundingClientRect().right ?? null,
+          tableScrollHeight: document.querySelector('section.content-body > table:not(.lntable)')?.scrollHeight ?? null,
+          tableClientHeight: document.querySelector('section.content-body > table:not(.lntable)')?.clientHeight ?? null,
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
         };
@@ -446,6 +598,17 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     assert.ok(
       interaction.after.sidenoteHeight > 0,
       `Expected toggled mobile sidenote height > 0, got ${interaction.after.sidenoteHeight}`,
+    );
+    assert.ok(
+      interaction.after.hlTopRight !== null &&
+        interaction.after.hlListRight !== null &&
+        Math.abs(interaction.after.hlListRight - interaction.after.hlTopRight) <= 2,
+      `Expected mobile bullet-nested .highlight right edge to match top-level .highlight (hlList=${interaction.after.hlListRight}, hlTop=${interaction.after.hlTopRight})`,
+    );
+    assert.equal(
+      interaction.after.tableScrollHeight,
+      interaction.after.tableClientHeight,
+      `Expected zero vertical scroll on mobile content table (scrollHeight=${interaction.after.tableScrollHeight}, clientHeight=${interaction.after.tableClientHeight})`,
     );
     assert.ok(
       interaction.after.scrollWidth <= 390 && interaction.after.scrollWidth <= interaction.after.innerWidth,
