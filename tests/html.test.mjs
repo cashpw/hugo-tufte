@@ -240,6 +240,48 @@ describe('exampleSite HTML verification', () => {
     );
   });
 
+  it('bundles .prompt styling for desktop, mobile, label, and print in theme CSS', () => {
+    const ksHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'posts/kitchen-sink/index.html'), 'utf8');
+    const tags = extractTags(ksHtml);
+    const themeCss = tags.find(
+      ({ tag, attrs }) =>
+        tag === 'link' &&
+        attrs.rel === 'stylesheet' &&
+        /^\/css\/hugo-tufte\.min\.[a-f0-9]+\.css$/.test(attrs.href || ''),
+    );
+    assert.ok(themeCss, 'Expected bundled theme CSS stylesheet link');
+
+    const bundledCss = fs.readFileSync(
+      path.join(PUBLIC_DIR, themeCss.attrs.href.replace(/^\/+/, '')),
+      'utf8',
+    );
+    assert.match(
+      bundledCss,
+      /section>div\.prompt,div\.prompt\{[^}]*width:\s*55%/,
+      'Expected desktop 55% width rule for .prompt in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /section>div\.prompt,div\.prompt\{[^}]*border:\s*1px dashed var\(--border-strong\)/,
+      'Expected dashed --border-strong frame for .prompt in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /div\.prompt::?before\{[^}]*content:\s*"Prompt"/,
+      'Expected div.prompt::before "Prompt" label rule in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /@media\(max-width:760px\)\{[^}]*section>div\.prompt,div\.prompt\{width:\s*100%\}/,
+      'Expected mobile 100% width rule for .prompt in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /@media print\{[\s\S]*section>div\.prompt,div\.prompt[\s\S]*width:\s*100%[\s\S]*div\.prompt[\s\S]*break-inside:\s*avoid/,
+      'Expected print width and break-inside: avoid rules for .prompt in bundled CSS',
+    );
+  });
+
   it('omits KaTeX and TOC sidebar completely on no-math control page', () => {
     const html = fs.readFileSync(path.join(PUBLIC_DIR, 'posts/no-math/index.html'), 'utf8');
     assert.doesNotMatch(html, /katex/i, 'Expected zero katex references on /posts/no-math/');

@@ -588,3 +588,95 @@ section > div.csl-bib-body,
 .bib-backref:focus-visible {
   text-decoration: underline;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Styling for prompt blocks (ox-hugo #+begin_prompt). */
+/* ------------------------------------------------------------------------ */
+section > div.prompt,
+div.prompt {
+  width: 55%;
+  margin: 1.4rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.3em;
+  background-color: var(--code-bg);
+  font-size: 1.4rem;
+  line-height: 2rem;
+  overflow-wrap: break-word;
+}
+
+li > div.prompt,
+blockquote > div.prompt {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  section > div.prompt,
+  div.prompt {
+    width: 100%;
+  }
+}
+
+div.prompt::before {
+  content: "Prompt";
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: "Gill Sans", "Gill Sans MT", Calibri, system-ui, -apple-system, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+div.prompt > p,
+div.prompt > ol,
+div.prompt > ul,
+div.prompt > dl,
+div.prompt > blockquote,
+div.prompt > div.highlight,
+div.prompt > table {
+  width: 100%;
+}
+
+div.prompt > p,
+div.prompt > ol,
+div.prompt > ul,
+div.prompt > dl {
+  margin: 1rem 0;
+}
+
+div.prompt ol,
+div.prompt ul {
+  padding-inline-start: 1.5em;
+}
+
+div.prompt dd {
+  margin-inline-start: 1.5em;
+}
+
+div.prompt blockquote,
+div.prompt blockquote p,
+div.prompt blockquote footer {
+  width: 100%;
+  margin-right: 0;
+}
+
+div.prompt figure {
+  max-width: 100%;
+}
+
+div.prompt .highlight,
+div.prompt pre > code {
+  width: 100%;
+  margin-left: 0;
+}
+
+div.prompt > :first-child {
+  margin-top: 0;
+}
+
+div.prompt > :last-child {
+  margin-bottom: 0;
+}
