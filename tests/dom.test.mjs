@@ -546,6 +546,127 @@ describe('exampleSite DOM, computed-style, and interaction contracts', () => {
     }
   });
 
+  it('aligns desktop header, title, main content, and footer across TOC and non-TOC routes at 1280x900 and 1440x900 without overflow', async () => {
+    const ALIGNMENT_ROUTES = [
+      { route: '/posts/kitchen-sink/', expectToc: true, expectBrand: true, expectContent: true },
+      { route: '/', expectToc: false, expectBrand: true, expectContent: true },
+      { route: '/posts/', expectToc: false, expectBrand: true, expectContent: true },
+      { route: '/posts/no-math/', expectToc: false, expectBrand: true, expectContent: true },
+      { route: '/404.html', expectToc: false, expectBrand: true, expectContent: false },
+      { route: '/a-book/', expectToc: false, expectBrand: false, expectContent: true, expectNavMenu: true },
+    ];
+
+    for (const vp of [VIEWPORTS[0], DESKTOP_WIDE]) {
+      await browser.setViewport(vp);
+      let referenceLeft = null;
+
+      for (const spec of ALIGNMENT_ROUTES) {
+        const nav = await browser.navigate(`${server.origin}${spec.route}`);
+        assert.deepEqual(nav.failedHttp, [], `Failed HTTP on ${spec.route} at ${vp.width}x${vp.height}`);
+        assert.deepEqual(nav.consoleErrors, [], `Console errors on ${spec.route} at ${vp.width}x${vp.height}`);
+
+        const metrics = await browser.evaluate(`(() => {
+          const brand = document.querySelector('header.brand');
+          const title = document.querySelector('h1.content-title, h1#title, header.brand h1.site-title');
+          const content = document.querySelector('section.content-body > p, section > p, .list-section > ul');
+          const listSection = document.querySelector('.list-section');
+          const footer = document.querySelector('footer.page-footer');
+          const navMenu = document.querySelector('article > nav.menu');
+          const tocSidebar = document.querySelector('aside.toc-sidebar');
+          const overflowTargets = Array.from(
+            document.querySelectorAll('div.prompt, .list-section, footer.page-footer'),
+          ).map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              tag: el.tagName.toLowerCase(),
+              cls: el.className,
+              scrollWidth: el.scrollWidth,
+              clientWidth: el.clientWidth,
+              left: r.left,
+              right: r.right,
+            };
+          });
+          return {
+            hasTocClass: Boolean(document.querySelector('article.has-toc')),
+            hasTocSidebar: Boolean(tocSidebar && tocSidebar.getBoundingClientRect().width > 0),
+            tocRight: tocSidebar ? tocSidebar.getBoundingClientRect().right : null,
+            brandLeft: brand ? brand.getBoundingClientRect().left : null,
+            titleLeft: title ? title.getBoundingClientRect().left : null,
+            contentLeft: content ? content.getBoundingClientRect().left : null,
+            listSectionLeft: listSection ? listSection.getBoundingClientRect().left : null,
+            footerLeft: footer ? footer.getBoundingClientRect().left : null,
+            navMenuLeft: navMenu ? navMenu.getBoundingClientRect().left : null,
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+            overflowTargets,
+          };
+        })()`);
+
+        assert.equal(
+          metrics.hasTocClass,
+          spec.expectToc,
+          `Expected article.has-toc=${spec.expectToc} on ${spec.route} (${vp.name})`,
+        );
+        assert.equal(
+          metrics.hasTocSidebar,
+          spec.expectToc,
+          `Expected aside.toc-sidebar=${spec.expectToc} on ${spec.route} (${vp.name})`,
+        );
+        if (spec.expectBrand) {
+          assert.notEqual(metrics.brandLeft, null, `Expected header.brand on ${spec.route} (${vp.name})`);
+        }
+        assert.notEqual(metrics.titleLeft, null, `Expected page title heading on ${spec.route} (${vp.name})`);
+        assert.notEqual(metrics.footerLeft, null, `Expected footer.page-footer on ${spec.route} (${vp.name})`);
+        if (spec.expectContent) {
+          assert.notEqual(metrics.contentLeft, null, `Expected main content element on ${spec.route} (${vp.name})`);
+        }
+        if (spec.expectNavMenu) {
+          assert.notEqual(metrics.navMenuLeft, null, `Expected article > nav.menu on ${spec.route} (${vp.name})`);
+        }
+        if (spec.expectToc) {
+          assert.ok(
+            metrics.tocRight !== null && metrics.tocRight < metrics.brandLeft,
+            `Expected aside.toc-sidebar strictly left of header.brand on ${spec.route} (${vp.name})`,
+          );
+        }
+
+        if (referenceLeft === null) {
+          referenceLeft = metrics.brandLeft;
+        }
+
+        const anchors = [
+          ...(metrics.brandLeft !== null ? [['header.brand', metrics.brandLeft]] : []),
+          ['page title', metrics.titleLeft],
+          ['footer.page-footer', metrics.footerLeft],
+          ...(metrics.contentLeft !== null ? [['main content', metrics.contentLeft]] : []),
+          ...(metrics.listSectionLeft !== null ? [['.list-section', metrics.listSectionLeft]] : []),
+          ...(metrics.navMenuLeft !== null ? [['nav.menu', metrics.navMenuLeft]] : []),
+        ];
+        for (const [label, left] of anchors) {
+          assert.ok(
+            Math.abs(left - referenceLeft) <= 1,
+            `Expected ${label} left (${left}) on ${spec.route} (${vp.name}) to align within 1px of TOC reference (${referenceLeft})`,
+          );
+        }
+
+        assert.ok(
+          metrics.scrollWidth <= vp.width && metrics.scrollWidth <= metrics.innerWidth,
+          `Horizontal overflow on ${spec.route} (${vp.name}): scrollWidth=${metrics.scrollWidth}, innerWidth=${metrics.innerWidth}`,
+        );
+        for (const t of metrics.overflowTargets) {
+          assert.ok(
+            t.scrollWidth <= t.clientWidth + 1,
+            `Element ${t.tag}.${t.cls} overflowed horizontally on ${spec.route} (${vp.name}): scrollWidth=${t.scrollWidth}, clientWidth=${t.clientWidth}`,
+          );
+          assert.ok(
+            t.left >= 0 && t.right <= metrics.innerWidth + 0.5,
+            `Element ${t.tag}.${t.cls} exceeded viewport bounds on ${spec.route} (${vp.name}): left=${t.left}, right=${t.right}, innerWidth=${metrics.innerWidth}`,
+          );
+        }
+      }
+    }
+  });
+
   it('toggles mobile TOC and sidenote interactively without overflow on /posts/kitchen-sink/', async () => {
     await browser.setViewport(VIEWPORTS[1]);
     const nav = await browser.navigate(`${server.origin}/posts/kitchen-sink/`);

@@ -136,7 +136,7 @@ aside.toc-sidebar {
 }
 
 @media (min-width: 1200px) {
-    body:has(article.has-toc) {
+    body {
         --toc-width: 220px;
         --toc-gap: 2.25rem;
         width: 100%;
@@ -147,20 +147,24 @@ aside.toc-sidebar {
         padding-right: 1.5rem;
     }
 
-    article.has-toc {
+    article {
         display: grid;
         grid-template-columns: var(--toc-width) minmax(0, 1fr);
         column-gap: var(--toc-gap);
         align-items: start;
     }
 
-    article.has-toc > header.brand,
-    article.has-toc > section {
+    article > header.brand,
+    article > section,
+    article > footer.page-footer,
+    article > nav.menu,
+    article > hr,
+    article > span {
         grid-column: 2;
         min-width: 0;
     }
 
-    article.has-toc > aside.toc-sidebar {
+    article > aside.toc-sidebar {
         grid-column: 1;
         grid-row: 2 / span 3;
         position: sticky;
