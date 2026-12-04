@@ -205,10 +205,230 @@
     }
   }
 
+  function cleanInlineText(raw) {
+    return raw
+      .replace(/ *\n */g, '\n')
+      .replace(/ {2,}/g, ' ')
+      .trim();
+  }
+
+  function collectInlineText(node) {
+    let out = '';
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        out += child.nodeValue.replace(/\s+/g, ' ');
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        if (child.classList.contains('prompt-copy')) continue;
+        if (child.tagName === 'BR') {
+          out += '\n';
+        } else {
+          out += collectInlineText(child);
+        }
+      }
+    }
+    return out;
+  }
+
+  function normalizeInlineText(node) {
+    return cleanInlineText(collectInlineText(node));
+  }
+
+  function serializeListItem(li, indent) {
+    const parts = [];
+    let inline = '';
+
+    function flushInline() {
+      const text = cleanInlineText(inline);
+      inline = '';
+      if (text) parts.push(text);
+    }
+
+    for (const child of li.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        inline += child.nodeValue.replace(/\s+/g, ' ');
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const tag = child.tagName;
+        if (tag === 'OL' || tag === 'UL') {
+          flushInline();
+          const nested = serializeList(child, `${indent}  `);
+          if (nested) parts.push(nested);
+        } else if (
+          tag === 'P' ||
+          tag === 'DIV' ||
+          tag === 'BLOCKQUOTE' ||
+          tag === 'PRE' ||
+          tag === 'DL'
+        ) {
+          flushInline();
+          const block = serializeBlockElement(child);
+          if (block) parts.push(block);
+        } else if (tag === 'BR') {
+          inline += '\n';
+        } else {
+          inline += collectInlineText(child);
+        }
+      }
+    }
+    flushInline();
+    return parts.join('\n');
+  }
+
+  function serializeList(listEl, indent = '') {
+    const isOrdered = listEl.tagName === 'OL';
+    const lines = [];
+    let index = 1;
+    for (const child of listEl.children) {
+      if (child.tagName !== 'LI') continue;
+      const text = serializeListItem(child, indent);
+      if (!text) continue;
+      const prefix = isOrdered ? `${index++}. ` : '- ';
+      lines.push(`${indent}${prefix}${text}`);
+    }
+    return lines.join('\n');
+  }
+
+  function serializeBlockElement(el) {
+    const tag = el.tagName;
+    if (tag === 'P' || /^H[1-6]$/.test(tag)) {
+      return normalizeInlineText(el);
+    }
+    if (tag === 'OL' || tag === 'UL') {
+      return serializeList(el);
+    }
+    if (tag === 'PRE' || el.classList.contains('highlight')) {
+      const codeTarget =
+        el.querySelector('td.lntd:last-child pre') ||
+        el.querySelector('pre') ||
+        el;
+      return (codeTarget.textContent || '').replace(/^\n+|\n+$/g, '');
+    }
+    if (tag === 'DL') {
+      const lines = [];
+      for (const item of el.children) {
+        if (item.tagName === 'DT' || item.tagName === 'DD') {
+          const text = normalizeInlineText(item);
+          if (text) lines.push(item.tagName === 'DD' ? `  ${text}` : text);
+        }
+      }
+      return lines.join('\n');
+    }
+    if (tag === 'BLOCKQUOTE') {
+      const inner = serializePromptText(el);
+      return inner
+        ? inner
+            .split('\n')
+            .map((line) => (line ? `> ${line}` : '>'))
+            .join('\n')
+        : '';
+    }
+    return normalizeInlineText(el);
+  }
+
+  function serializePromptText(promptEl) {
+    if (!promptEl) return '';
+    const blocks = [];
+    let hasContentElement = false;
+
+    for (const child of promptEl.children) {
+      if (child.classList.contains('prompt-copy')) continue;
+      hasContentElement = true;
+      const text = serializeBlockElement(child);
+      if (text) blocks.push(text);
+    }
+
+    if (!hasContentElement) {
+      const text = normalizeInlineText(promptEl);
+      if (text) blocks.push(text);
+    }
+
+    return blocks.join('\n\n');
+  }
+
+  function fallbackCopyText(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    const active = document.activeElement;
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    let copied = false;
+    try {
+      copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    textarea.remove();
+    if (active && typeof active.focus === 'function') {
+      try {
+        active.focus({ preventScroll: true });
+      } catch {
+        // Ignore focus restoration failures.
+      }
+    }
+    return copied;
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall back to execCommand when clipboard API is unavailable or blocked.
+      }
+    }
+    return fallbackCopyText(text);
+  }
+
+  function initPromptCopyButtons() {
+    const prompts = document.querySelectorAll('.prompt');
+    if (prompts.length === 0) return;
+
+    for (const promptEl of prompts) {
+      if (promptEl.querySelector('.prompt-copy')) continue;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prompt-copy';
+      btn.setAttribute('aria-label', 'Copy prompt');
+      btn.setAttribute('title', 'Copy prompt');
+      btn.textContent = 'Copy';
+
+      let resetTimer = null;
+      btn.addEventListener('click', async () => {
+        const text = serializePromptText(promptEl);
+        if (!text) return;
+        const copied = await copyText(text);
+        if (!copied) return;
+
+        if (resetTimer) {
+          clearTimeout(resetTimer);
+        }
+        btn.textContent = 'Copied';
+        btn.dataset.copied = 'true';
+        btn.setAttribute('aria-label', 'Copied');
+        resetTimer = setTimeout(() => {
+          resetTimer = null;
+          btn.textContent = 'Copy';
+          delete btn.dataset.copied;
+          btn.setAttribute('aria-label', 'Copy prompt');
+        }, 1800);
+      });
+
+      promptEl.prepend(btn);
+    }
+  }
+
   function init() {
     initThemeToggle();
     initTocScrollSpy();
     initBibBacklinks();
+    initPromptCopyButtons();
   }
 
   if (document.readyState === 'loading') {

@@ -53,6 +53,33 @@ function extractTags(html) {
   return tags;
 }
 
+function extractScriptAttrs(html) {
+  const scriptAttrs = [];
+  const scriptRe = /<script\b([^>]*)>[\s\S]*?<\/script>/gi;
+  let sm;
+  while ((sm = scriptRe.exec(html)) !== null) {
+    scriptAttrs.push(parseAttributes(sm[1]));
+  }
+  return scriptAttrs;
+}
+
+function findThemeCss(tags) {
+  return tags.find(
+    ({ tag, attrs }) =>
+      tag === 'link' &&
+      attrs.rel === 'stylesheet' &&
+      /^\/css\/hugo-tufte\.min\.[a-f0-9]+\.css$/.test(attrs.href || ''),
+  );
+}
+
+function findThemeJs(html) {
+  return extractScriptAttrs(html).find(
+    (attrs) =>
+      'defer' in attrs &&
+      /^\/js\/tufte\.min\.[a-f0-9]+\.js$/.test(attrs.src || ''),
+  );
+}
+
 function isInternalRef(url) {
   if (!url) return false;
   if (url.startsWith('#')) return false;
@@ -140,12 +167,7 @@ describe('exampleSite HTML verification', () => {
     const html = fs.readFileSync(ksPath, 'utf8');
     const tags = extractTags(html);
 
-    const themeCss = tags.find(
-      ({ tag, attrs }) =>
-        tag === 'link' &&
-        attrs.rel === 'stylesheet' &&
-        /^\/css\/hugo-tufte\.min\.[a-f0-9]+\.css$/.test(attrs.href || ''),
-    );
+    const themeCss = findThemeCss(tags);
     assert.ok(themeCss, 'Expected fingerprinted /css/hugo-tufte.min.<hash>.css stylesheet link');
     assert.match(
       themeCss.attrs.integrity || '',
@@ -153,18 +175,7 @@ describe('exampleSite HTML verification', () => {
       'Expected sha256 SRI integrity attribute on bundled theme CSS',
     );
 
-    const scriptAttrs = [];
-    const scriptRe = /<script\b([^>]*)>[\s\S]*?<\/script>/gi;
-    let sm;
-    while ((sm = scriptRe.exec(html)) !== null) {
-      scriptAttrs.push(parseAttributes(sm[1]));
-    }
-
-    const themeJs = scriptAttrs.find(
-      (attrs) =>
-        'defer' in attrs &&
-        /^\/js\/tufte\.min\.[a-f0-9]+\.js$/.test(attrs.src || ''),
-    );
+    const themeJs = findThemeJs(html);
     assert.ok(themeJs, 'Expected deferred fingerprinted /js/tufte.min.<hash>.js script tag');
     assert.match(
       themeJs.integrity || '',
@@ -240,20 +251,20 @@ describe('exampleSite HTML verification', () => {
     );
   });
 
-  it('bundles .prompt styling for desktop, mobile, label, and print in theme CSS', () => {
+  it('bundles .prompt and .prompt-copy styling and JS handler in theme assets', () => {
     const ksHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'posts/kitchen-sink/index.html'), 'utf8');
     const tags = extractTags(ksHtml);
-    const themeCss = tags.find(
-      ({ tag, attrs }) =>
-        tag === 'link' &&
-        attrs.rel === 'stylesheet' &&
-        /^\/css\/hugo-tufte\.min\.[a-f0-9]+\.css$/.test(attrs.href || ''),
-    );
+    const themeCss = findThemeCss(tags);
     assert.ok(themeCss, 'Expected bundled theme CSS stylesheet link');
 
     const bundledCss = fs.readFileSync(
       path.join(PUBLIC_DIR, themeCss.attrs.href.replace(/^\/+/, '')),
       'utf8',
+    );
+    assert.match(
+      bundledCss,
+      /section>div\.prompt,div\.prompt\{[^}]*position:\s*relative/,
+      'Expected position: relative on .prompt in bundled CSS',
     );
     assert.match(
       bundledCss,
@@ -267,8 +278,28 @@ describe('exampleSite HTML verification', () => {
     );
     assert.match(
       bundledCss,
-      /div\.prompt::?before\{[^}]*content:\s*"Prompt"/,
-      'Expected div.prompt::before "Prompt" label rule in bundled CSS',
+      /div\.prompt::?before\{[^}]*content:\s*"Prompt"[^}]*padding-right:\s*4\.5rem/,
+      'Expected div.prompt::before "Prompt" label with padding-right: 4.5rem in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /\.prompt-copy\{[^}]*position:\s*absolute[^}]*top:\s*0?\.7rem[^}]*right:\s*0?\.85rem/,
+      'Expected .prompt-copy absolute top-right corner positioning in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /\.prompt-copy:hover,\.prompt-copy\[data-copied=["']?true["']?\]\{[^}]*color:\s*var\(--fg\)[^}]*background-color:\s*var\(--surface-hover\)/,
+      'Expected .prompt-copy hover and copied state colors in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /\.prompt-copy:focus-visible\{[^}]*outline:\s*2px solid currentColor/,
+      'Expected .prompt-copy:focus-visible outline rule in bundled CSS',
+    );
+    assert.match(
+      bundledCss,
+      /div\.prompt>:first-child,div\.prompt>\.prompt-copy\+\*\{margin-top:\s*0\}/,
+      'Expected first content child after .prompt-copy to reset margin-top: 0 in bundled CSS',
     );
     assert.match(
       bundledCss,
@@ -277,9 +308,22 @@ describe('exampleSite HTML verification', () => {
     );
     assert.match(
       bundledCss,
-      /@media print\{[\s\S]*section>div\.prompt,div\.prompt[\s\S]*width:\s*100%[\s\S]*div\.prompt[\s\S]*break-inside:\s*avoid/,
-      'Expected print width and break-inside: avoid rules for .prompt in bundled CSS',
+      /@media print\{[\s\S]*\.prompt-copy[^{]*\{display:\s*none\s*!important\}[\s\S]*section>div\.prompt,div\.prompt[\s\S]*width:\s*100%[\s\S]*div\.prompt[\s\S]*break-inside:\s*avoid/,
+      'Expected print hide for .prompt-copy plus .prompt width and break-inside: avoid rules in bundled CSS',
     );
+
+    const themeJs = findThemeJs(ksHtml);
+    assert.ok(themeJs, 'Expected bundled theme JS script tag');
+    const bundledJs = fs.readFileSync(
+      path.join(PUBLIC_DIR, themeJs.src.replace(/^\/+/, '')),
+      'utf8',
+    );
+    for (const token of ['prompt-copy', 'Copy prompt', 'Copied', 'writeText', 'execCommand', 'dataset.copied']) {
+      assert.ok(
+        bundledJs.includes(token),
+        `Expected bundled theme JS to include "${token}" for prompt copy buttons`,
+      );
+    }
   });
 
   it('omits KaTeX and TOC sidebar completely on no-math control page', () => {

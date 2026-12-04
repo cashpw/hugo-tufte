@@ -594,6 +594,7 @@ section > div.csl-bib-body,
 /* ------------------------------------------------------------------------ */
 section > div.prompt,
 div.prompt {
+  position: relative;
   width: 55%;
   margin: 1.4rem 0;
   padding: 1rem 1.25rem;
@@ -621,6 +622,7 @@ div.prompt::before {
   content: "Prompt";
   display: block;
   margin-bottom: 0.5rem;
+  padding-right: 4.5rem;
   font-family: "Gill Sans", "Gill Sans MT", Calibri, system-ui, -apple-system, sans-serif;
   font-size: 0.85rem;
   font-weight: 600;
@@ -628,6 +630,43 @@ div.prompt::before {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fg-muted);
+}
+
+.prompt-copy {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.85rem;
+  margin: 0;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: transparent;
+  font-family: "Gill Sans", "Gill Sans MT", Calibri, system-ui, -apple-system, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.prompt-copy:hover,
+.prompt-copy[data-copied="true"] {
+  color: var(--fg);
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+}
+
+.prompt-copy:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.prompt-copy:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  color: var(--fg);
 }
 
 div.prompt > p,
@@ -673,7 +712,8 @@ div.prompt pre > code {
   margin-left: 0;
 }
 
-div.prompt > :first-child {
+div.prompt > :first-child,
+div.prompt > .prompt-copy + * {
   margin-top: 0;
 }
 
